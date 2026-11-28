@@ -637,6 +637,145 @@
   .pf-newloan{margin-top:14px; padding-top:12px; border-top:1px dashed var(--line);}
   .pf-newloan .field-row{display:flex; gap:8px; align-items:flex-start;} .pf-newloan .field{flex:1;}
   .extras-main{display:flex; flex-direction:column; gap:8px; margin:12px 0 0;}
+
+  /* ===== Capa visual v3 · "parte de turno" (muelle, contenedores, acero y ámbar) ===== */
+  :root{ --navy:#0A1626; --navy-2:#12263D; --amber:#FFB224; --steel:#8FB0CF; }
+  :root[data-theme="light"]{ --bg:#E9EEF4; --line:#D0DAE5; }
+  body{ background:var(--bg); }
+  :root[data-theme="light"] body{ background:linear-gradient(180deg,#DCE6F0 0,#E9EEF4 260px); }
+  body{ padding-bottom:calc(108px + env(safe-area-inset-bottom)); }
+
+  .tb-id h1{ font-size:1.75rem; letter-spacing:0.3px; }
+  .tb-id h1::after{ content:''; display:block; width:38px; height:4px; background:var(--amber); border-radius:2px; margin-top:6px; }
+  .tb-user{ font-weight:600; }
+
+  .week-nav-pro{ border:none; box-shadow:0 1px 2px rgba(10,22,38,.06), 0 10px 26px -16px rgba(10,22,38,.45); }
+  .wn-badge{ background:var(--navy); color:var(--amber); font-weight:500; letter-spacing:1.4px; padding:4px 14px; }
+  :root:not([data-theme="light"]) .wn-badge{ background:var(--amber); color:var(--navy); }
+  .wn-range{ font-weight:500; letter-spacing:0.3px; }
+
+  /* Panel principal: pared de contenedor */
+  .hero{
+    position:relative; overflow:hidden; border:none; border-left:none; border-radius:24px;
+    padding:22px 18px 16px;
+    background:linear-gradient(158deg,#13294A 0%,#0A1626 62%);
+    color:#EAF1F8;
+    box-shadow:0 18px 36px -18px rgba(6,16,30,.7), inset 0 1px 0 rgba(255,255,255,.08);
+  }
+  .hero::before{
+    content:''; position:absolute; inset:0; pointer-events:none;
+    background:repeating-linear-gradient(90deg, rgba(255,255,255,.045) 0 2px, transparent 2px 10px);
+    -webkit-mask-image:linear-gradient(180deg,#000 0,transparent 82%); mask-image:linear-gradient(180deg,#000 0,transparent 82%);
+  }
+  .hero::after{ content:''; position:absolute; top:0; left:20px; width:64px; height:6px; background:var(--amber); border-radius:0 0 5px 5px; }
+  .hero > *{ position:relative; z-index:1; }
+  .hero .hero-label{ color:var(--steel); font-size:0.8rem; font-weight:500; letter-spacing:0.4px; }
+  .hero .hero-neto{
+    font-family:'Oswald',sans-serif; color:var(--amber); font-weight:600; font-size:2.3rem; letter-spacing:0.5px;
+    text-shadow:0 2px 18px rgba(255,178,36,.28);
+  }
+  .hero .hero-sub{ border-top:1px solid rgba(255,255,255,.14); }
+  .hero .hero-sub span{ color:var(--steel); }
+  .hero .hero-sub b{ color:#fff; }
+  .hero .hero-jornadas{ color:var(--steel); }
+  .hero .hero-month{ border-left:1px solid rgba(255,255,255,.14); }
+  .hero .hero-month .mini-badge{
+    position:relative; overflow:hidden;
+    background:rgba(255,255,255,.07); border:1px solid rgba(255,255,255,.12); color:#fff;
+  }
+  .hero .mini-badge .mb-label{ color:var(--steel); }
+  .hero .mini-badge .mb-val{ color:#fff; }
+  .hero #netoMesVal{ color:#5FE3B0; }
+  #monthBadgeBtn::after{ content:''; position:absolute; left:0; bottom:0; height:3px; width:var(--pct,0%); background:var(--amber); border-radius:0 3px 3px 0; transition:width .4s ease; }
+
+  .act-btn{ border-radius:16px; box-shadow:0 1px 2px rgba(10,22,38,.05), 0 8px 22px -16px rgba(10,22,38,.4); }
+  .act-btn svg{ color:var(--accent2); }
+
+  /* Días: cada uno marca cuántos de los 3 turnos trabajaste */
+  .day-chip{ border-width:1.5px; border-radius:15px; padding:10px 2px 9px; }
+  .day-chip .dc-date{ font-size:1.3rem; }
+  .day-chip .dc-pips{ display:flex; gap:3px; margin-top:3px; height:5px; }
+  .day-chip .dc-pips i{ width:5px; height:5px; border-radius:50%; background:var(--line); display:block; }
+  .day-chip.has-work .dc-pips i.on{ background:var(--good); }
+  .day-chip.has-pegada .dc-pips i.on{ background:var(--pegada); }
+  .day-chip.has-feriado .dc-pips i.on{ background:var(--feriado); }
+  .day-chip.has-work{ background:linear-gradient(180deg,var(--surface),var(--good-dim)); }
+  .day-chip.has-feriado{ background:linear-gradient(180deg,var(--surface),var(--feriado-dim)); }
+  .day-chip.has-pegada{ background:linear-gradient(180deg,var(--surface),var(--pegada-dim)); }
+  .day-chip.selected{ transform:translateY(-3px); box-shadow:0 10px 18px -10px rgba(10,22,38,.55); }
+  :root[data-theme="light"] .day-chip.selected{ background:var(--navy); border-color:var(--navy); }
+  :root[data-theme="light"] .day-chip.selected .dc-label{ color:var(--steel); }
+  :root[data-theme="light"] .day-chip.selected .dc-date{ color:#fff; }
+  :root[data-theme="light"] .day-chip.selected .dc-amount{ color:var(--amber); }
+  :root[data-theme="light"] .day-chip.selected .dc-pips i{ background:rgba(255,255,255,.28); }
+  :root[data-theme="light"] .day-chip.selected .dc-pips i.on{ background:var(--amber); }
+
+  .day-detail-card{ border-radius:22px; border:none; box-shadow:0 1px 2px rgba(10,22,38,.06), 0 14px 32px -20px rgba(10,22,38,.5); }
+  :root:not([data-theme="light"]) .day-detail-card{ border:1px solid var(--line); }
+  .day-detail-head .dd-title{ font-size:1.45rem; }
+  .day-detail-head .dd-amount{ font-family:'Oswald',sans-serif; font-size:1.5rem; }
+  .turno-btn{ border-radius:16px; }
+  .card{ border-radius:18px; box-shadow:0 1px 2px rgba(10,22,38,.05), 0 10px 26px -18px rgba(10,22,38,.4); }
+
+  /* Barra inferior flotante */
+  .bottom-nav{
+    left:12px; right:12px; bottom:calc(10px + env(safe-area-inset-bottom)); border-radius:24px;
+    border:1px solid var(--line); padding:6px;
+    box-shadow:0 16px 36px -14px rgba(6,16,30,.55);
+    background:color-mix(in srgb, var(--surface) 92%, transparent);
+    -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px);
+  }
+  .bottom-nav > button.active{ background:var(--accent2-dim); color:var(--accent2); font-weight:600; }
+  @media (min-width:700px){ .bottom-nav{ left:50%; right:auto; width:600px; transform:translateX(-50%); } }
+
+  /* Panel de administrador */
+  .admin-panel{ max-width:560px; }
+  .adm-kpis{ display:grid; grid-template-columns:repeat(2,1fr); gap:8px; margin-bottom:12px; }
+  .adm-kpi{
+    position:relative; overflow:hidden; border-radius:16px; padding:12px 14px;
+    background:linear-gradient(158deg,#13294A,#0A1626); color:#fff;
+  }
+  .adm-kpi::before{ content:''; position:absolute; inset:0; background:repeating-linear-gradient(90deg,rgba(255,255,255,.04) 0 2px,transparent 2px 9px); pointer-events:none; }
+  .adm-kpi b{ position:relative; display:block; font-family:'Oswald',sans-serif; font-size:1.7rem; font-weight:600; color:var(--amber); line-height:1.1; }
+  .adm-kpi b small{ font-size:1rem; color:var(--steel); font-weight:500; }
+  .adm-kpi span{ position:relative; font-size:0.74rem; color:var(--steel); }
+  .adm-weeknav{ display:flex; align-items:center; gap:8px; margin-bottom:10px; }
+  .adm-weeknav button{
+    width:44px; height:44px; border-radius:12px; border:1px solid var(--line); background:var(--surface-2);
+    color:var(--text); font-size:1.4rem; cursor:pointer;
+  }
+  .adm-weeknav button:disabled{ opacity:.3; cursor:default; }
+  .adm-weeklabel{ flex:1; text-align:center; display:flex; flex-direction:column; line-height:1.2; }
+  .adm-weeklabel b{ font-family:'Oswald',sans-serif; font-size:1.15rem; font-weight:600; }
+  .adm-weeklabel span{ font-size:0.78rem; color:var(--muted); }
+  .adm-search{
+    width:100%; padding:11px 14px; border-radius:12px; border:1px solid var(--line);
+    background:var(--surface-2); color:var(--text); font-family:inherit; font-size:0.9rem; margin-bottom:8px;
+  }
+  .adm-status{ font-size:0.78rem; color:var(--muted); margin-bottom:10px; }
+  .adm-row{
+    display:grid; grid-template-columns:62px 1fr auto; gap:12px; align-items:start;
+    background:var(--surface-2); border:1px solid var(--line); border-radius:16px; padding:12px; margin-bottom:8px;
+  }
+  .adm-row.pend{ border-color:var(--pegada); }
+  .adm-jor{ position:relative; text-align:center; border-radius:12px; padding:8px 0 10px; background:var(--surface); border:1px solid var(--line); overflow:hidden; }
+  .adm-jor b{ display:block; font-family:'Oswald',sans-serif; font-size:1.7rem; font-weight:600; line-height:1; color:var(--good); }
+  .adm-jor span{ font-size:0.66rem; color:var(--muted); }
+  .adm-jor i{ position:absolute; left:0; bottom:0; height:4px; width:var(--p,0%); background:var(--good); }
+  .adm-jor.full b{ color:var(--amber); } .adm-jor.full i{ background:var(--amber); }
+  .adm-jor.zero b{ color:var(--muted); }
+  .adm-main{ min-width:0; }
+  .adm-name{ font-weight:600; font-size:0.95rem; line-height:1.25; }
+  .adm-name small{ display:block; font-weight:400; font-size:0.72rem; color:var(--muted); margin-top:1px; }
+  .adm-money{ display:flex; flex-wrap:wrap; gap:4px 12px; margin-top:6px; font-size:0.76rem; color:var(--muted); }
+  .adm-money b{ color:var(--text); font-family:'IBM Plex Mono',monospace; font-weight:600; }
+  .adm-money b.adm-neto{ color:var(--good); }
+  .adm-det{ font-size:0.74rem; color:var(--muted); margin-top:4px; }
+  .adm-actions{ display:flex; flex-direction:column; gap:6px; align-items:flex-end; }
+  .adm-btn{ border:none; border-radius:9px; padding:7px 11px; font-family:inherit; font-size:0.76rem; font-weight:600; cursor:pointer; background:var(--good); color:var(--bg); }
+  .adm-btn.danger{ background:transparent; color:var(--muted); border:1px solid var(--line); padding:4px 9px; }
+  .adm-btn.danger:active{ background:var(--feriado); color:#fff; }
+  @media (max-width:360px){ .adm-row{ grid-template-columns:54px 1fr; } .adm-actions{ grid-column:1 / -1; flex-direction:row; justify-content:flex-end; } }
 </style>
 </head>
 <body>
@@ -872,13 +1011,17 @@
   </div>
 
   <div class="modal-overlay" id="adminModal">
-    <div class="modal-panel">
-      <div class="modal-head"><span>Vista de administrador</span><button class="modal-close" data-close="adminModal">✕</button></div>
+    <div class="modal-panel admin-panel">
+      <div class="modal-head"><span>Panel de administrador</span><button class="modal-close" data-close="adminModal">✕</button></div>
       <div class="modal-body">
-        <div class="info-box" style="margin:0 0 12px;">
-          Últimos resúmenes semanales guardados por cada trabajador registrado.
+        <div class="adm-kpis" id="admKpis"></div>
+        <div class="adm-weeknav">
+          <button type="button" id="admPrev" aria-label="Semana anterior">‹</button>
+          <div class="adm-weeklabel" id="admWeekLabel">—</div>
+          <button type="button" id="admNext" aria-label="Semana siguiente">›</button>
         </div>
-        <div id="adminStatus" style="font-size:0.78rem; color:var(--muted); margin-bottom:10px;">Cargando...</div>
+        <input type="search" id="admSearch" class="adm-search" placeholder="Buscar por nombre o DNI">
+        <div id="adminStatus" class="adm-status">Cargando...</div>
         <div id="adminList"></div>
       </div>
     </div>
@@ -1907,6 +2050,7 @@ function renderMonthlyTracker(){
   document.getElementById('monthTrackerBarFill').style.width = pct + '%';
   document.getElementById('monthTrackerPct').textContent = Math.round(pct) + '%';
   document.getElementById('monthBadgeVal').textContent = `${count}/${limite}`;
+  document.getElementById('monthBadgeBtn').style.setProperty('--pct', Math.min(100, limite ? count/limite*100 : 0) + '%');
   document.getElementById('monthBadgeBtn').className = 'mini-badge ' + statusClass;
 
   const noteEl = document.getElementById('monthTrackerNote');
@@ -2128,21 +2272,21 @@ let syncTimeout = null;
 let lastSyncPayload = null;
 async function doWeekSync(){
   if(!currentUserProfile || !lastSyncPayload) return;
-  const {monday, bruto, descuentos, neto, jornadas} = lastSyncPayload;
+  const {monday, bruto, descuentos, neto, jornadas, detalle} = lastSyncPayload;
   try{
     await db.collection('usuarios').doc(currentUserProfile.dni)
       .collection('resumenes').doc(weekIdClean(monday))
       .set({
         semana: weekIdClean(monday),
-        bruto, descuentos, neto, jornadas,
+        bruto, descuentos, neto, jornadas, detalle: detalle || {},
         actualizado: firebase.firestore.FieldValue.serverTimestamp()
       });
     lastSyncPayload = null;
   }catch(err){ console.error('No se pudo sincronizar con la nube', err); }
 }
-function scheduleWeekSync(bruto, descuentos, neto, jornadas){
+function scheduleWeekSync(bruto, descuentos, neto, jornadas, detalle){
   if(!currentUserProfile) return;
-  lastSyncPayload = {monday: currentMonday, bruto, descuentos, neto, jornadas};
+  lastSyncPayload = {monday: currentMonday, bruto, descuentos, neto, jornadas, detalle};
   clearTimeout(syncTimeout);
   syncTimeout = setTimeout(doWeekSync, 1500);
 }
@@ -2479,6 +2623,7 @@ function buildDayChipHTML(k, i, d, aplicaRM){
     <span class="dc-label">${dayLabel3}</span>
     <span class="dc-date">${dateNum}</span>
     <span class="dc-amount">${amountLabel}</span>
+    <span class="dc-pips" aria-hidden="true">${TURNOS.map(t=>`<i class="${(dayData.turnos && dayData.turnos[t.key])?'on':''}"></i>`).join('')}</span>
   </button>`;
 }
 
@@ -2772,7 +2917,7 @@ function renderSummary(){
   const cuotaSindicalSemana = getWeekCuotaSindical(currentMonday, weekData);
   const otros = comedorSemana + cuotaSindicalSemana + rentaCalculada;
   const neto = totalBruto - afp - prestamo - otros;
-  scheduleWeekSync(totalBruto, afp+prestamo+otros, neto, totalJornadas);
+  scheduleWeekSync(totalBruto, afp+prestamo+otros, neto, totalJornadas, {normales:jornadasNormales, he:jornadasHE, feriado:jornadasFeriado, domingo:jornadasDomingo, capacitacion:jornadasCap, descansoMedico:diasSubs, bono:bonoSem});
   const totalDescuentos = afp + prestamo + otros;
 
   document.getElementById('headerDescuentos').textContent = '-' + fmtMoney(totalDescuentos);
@@ -2942,93 +3087,135 @@ function renderAdminMenuOption(){
   btn.style.display = (currentUserProfile && currentUserProfile.esAdmin) ? 'block' : 'none';
 }
 
+// ── Panel de administrador ──
+// Carga todos los trabajadores y sus últimos resúmenes semanales, y muestra
+// por semana: jornadas, bruto, descuentos y neto de cada uno, más totales.
+let ADM = {rows:[], semanas:[], idx:0};
+function admSemanaInfo(id){
+  const [y,m,d] = id.replace('semana-','').split('-').map(Number);
+  const mon = new Date(y, m-1, d), dom = new Date(y, m-1, d+6);
+  const f = x=>x.toLocaleDateString('es-PE',{day:'numeric', month:'short'});
+  return {num:getISOWeekNumber(mon), rango:`${f(mon)} – ${f(dom)}`};
+}
 async function loadAdminView(){
   const statusEl = document.getElementById('adminStatus');
-  const listEl = document.getElementById('adminList');
   statusEl.textContent = 'Cargando trabajadores...';
-  listEl.innerHTML = '';
+  document.getElementById('adminList').innerHTML = '';
   try{
     const usuariosSnap = await db.collection('usuarios').get();
-    if(usuariosSnap.empty){
-      statusEl.textContent = 'No hay trabajadores registrados aún.';
-      return;
-    }
-    statusEl.textContent = `${usuariosSnap.size} trabajador(es) registrado(s).`;
+    if(usuariosSnap.empty){ statusEl.textContent = 'No hay trabajadores registrados aún.'; return; }
     const rows = [];
     for(const doc of usuariosSnap.docs){
       const u = doc.data();
-      let ultimo = null;
+      const porSemana = {};
       try{
-        const resumenesSnap = await db.collection('usuarios').doc(u.dni)
-          .collection('resumenes').orderBy('semana','desc').limit(5).get();
-        // Se muestra la semana más reciente que SÍ tenga jornadas
-        // trabajadas, en vez de la última aunque esté vacía (evita que
-        // parezca un error cuando alguien simplemente no ha marcado nada
-        // todavía en la semana actual).
-        const conDatos = resumenesSnap.docs.map(d=>d.data()).find(r=>r.jornadas>0);
-        ultimo = conDatos || (resumenesSnap.empty ? null : resumenesSnap.docs[0].data());
+        const snap = await db.collection('usuarios').doc(u.dni).collection('resumenes').orderBy('semana','desc').limit(16).get();
+        snap.docs.forEach(d=>{ const r = d.data(); porSemana[r.semana] = r; });
       }catch(e){ /* sin resúmenes aún */ }
-      rows.push({u, ultimo});
+      rows.push({u, porSemana});
     }
-    rows.sort((a,b)=> (a.u.aprobado||a.u.esAdmin) - (b.u.aprobado||b.u.esAdmin));
-    const pendientes = rows.filter(r=>!r.u.aprobado && !r.u.esAdmin).length;
-    if(pendientes>0) statusEl.textContent += ` ⏳ ${pendientes} pendiente(s) de aprobar.`;
-    listEl.innerHTML = rows.map(({u, ultimo})=>{
-      const especialidadLabel = SPECIALTY_LABELS[u.especialidad] || u.especialidad;
-      const detalle = (ultimo && ultimo.jornadas>0)
-        ? `<div class="admin-row-detail"><span>Sem. ${ultimo.semana.replace('semana-','')}</span><span>Neto: ${fmtMoney(ultimo.neto)}</span></div>`
-        : `<div class="admin-row-detail"><span style="color:var(--muted);">Aún no ha marcado turnos</span></div>`;
-      const aprobado = u.aprobado || u.esAdmin;
-      const estadoTag = aprobado
-        ? ''
-        : `<button class="mini-tracker-pct approve-btn" data-dni="${u.dni}" style="background:var(--good); color:var(--bg); border:none; border-radius:6px; padding:4px 10px; cursor:pointer; font-weight:600;">Aprobar</button>`;
-      const deleteTag = `<button class="mini-tracker-pct delete-btn" data-dni="${u.dni}" data-nombre="${u.nombre}" style="background:var(--feriado); color:#fff; border:none; border-radius:6px; padding:4px 10px; cursor:pointer; font-weight:600; margin-left:6px;">🗑 Eliminar</button>`;
-      return `<div class="admin-row" style="${aprobado?'':'border-color:var(--pegada);'}">
-        <div class="admin-row-top">
-          <span class="admin-row-name">${u.nombre}${u.esAdmin?' 👑':''}</span>
-          <span class="admin-row-dni">DNI ${u.dni}</span>
-        </div>
-        <div class="admin-row-detail"><span>${especialidadLabel}</span>${estadoTag}${deleteTag}</div>
-        ${detalle}
-      </div>`;
-    }).join('');
-    listEl.querySelectorAll('.delete-btn').forEach(btn=>{
-      btn.addEventListener('click', async ()=>{
-        const dni = btn.dataset.dni, nombre = btn.dataset.nombre;
-        if(dni === currentUserProfile.dni){
-          alert('No puedes eliminarte a ti mismo desde aquí.');
-          return;
-        }
-        const confirmar = confirm(`¿Eliminar el registro de "${nombre}" (DNI ${dni})? Esto borra su perfil y resúmenes de la base de datos. Si su cuenta de acceso sigue activa en Firebase Authentication, bórrala también allá para que no pueda volver a entrar.`);
-        if(!confirmar) return;
-        btn.textContent = '...';
-        try{
-          const resumenesSnap = await db.collection('usuarios').doc(dni).collection('resumenes').get();
-          const batch = db.batch();
-          resumenesSnap.docs.forEach(d=>batch.delete(d.ref));
-          await batch.commit();
-          await db.collection('usuarios').doc(dni).delete();
-          loadAdminView();
-        }catch(err){
-          alert('No se pudo eliminar: ' + err.message);
-        }
-      });
-    });
-    listEl.querySelectorAll('.approve-btn').forEach(btn=>{
-      btn.addEventListener('click', async ()=>{
-        btn.textContent = '...';
-        try{
-          await db.collection('usuarios').doc(btn.dataset.dni).update({aprobado:true});
-          loadAdminView();
-        }catch(err){
-          alert('No se pudo aprobar: ' + err.message);
-        }
-      });
-    });
+    const set = new Set();
+    rows.forEach(r=>Object.keys(r.porSemana).forEach(k=>set.add(k)));
+    const semanas = [...set].sort().reverse();           // más reciente primero
+    // Semana inicial: la más reciente en la que alguien tenga jornadas.
+    let idx = semanas.findIndex(w=>rows.some(r=>(r.porSemana[w]||{}).jornadas>0));
+    if(idx < 0) idx = 0;
+    ADM = {rows, semanas, idx};
+    renderAdmin();
   }catch(err){
     statusEl.textContent = '⚠ No se pudo cargar la lista (revisa las reglas de Firestore): ' + err.message;
   }
 }
+function renderAdmin(){
+  const {rows, semanas, idx} = ADM;
+  const w = semanas[idx];
+  const info = w ? admSemanaInfo(w) : null;
+  document.getElementById('admWeekLabel').innerHTML = info
+    ? `<b>Semana ${info.num}</b><span>${info.rango}</span>` : '<b>Sin semanas</b>';
+  document.getElementById('admPrev').disabled = !(idx < semanas.length-1);
+  document.getElementById('admNext').disabled = !(idx > 0);
+  const q = (document.getElementById('admSearch').value||'').trim().toLowerCase();
+  const aprobados = rows.filter(r=>r.u.aprobado||r.u.esAdmin);
+  const pendientes = rows.length - aprobados.length;
+  const dato = r => (w && r.porSemana[w]) || null;
+  const conTurnos = aprobados.filter(r=>(dato(r)||{}).jornadas>0);
+  const totJ = conTurnos.reduce((a,r)=>a+dato(r).jornadas,0);
+  const totNeto = conTurnos.reduce((a,r)=>a+(dato(r).neto||0),0);
+  const totBruto = conTurnos.reduce((a,r)=>a+(dato(r).bruto||0),0);
+  document.getElementById('admKpis').innerHTML = `
+    <div class="adm-kpi"><b>${totJ}</b><span>jornadas de la semana</span></div>
+    <div class="adm-kpi"><b>${conTurnos.length}<small>/${aprobados.length}</small></b><span>trabajaron</span></div>
+    <div class="adm-kpi"><b>${fmtMoney(totBruto).replace('S/','')}</b><span>bruto total (S/)</span></div>
+    <div class="adm-kpi"><b>${fmtMoney(totNeto).replace('S/','')}</b><span>neto total (S/)</span></div>`;
+  document.getElementById('adminStatus').textContent =
+    `${rows.length} trabajador(es)` + (pendientes ? ` · ⏳ ${pendientes} pendiente(s) de aprobar` : '') +
+    (conTurnos.length ? ` · promedio ${(totJ/conTurnos.length).toFixed(1)} jornadas` : '');
+  const filtrados = rows.filter(r=>!q || (r.u.nombre||'').toLowerCase().includes(q) || String(r.u.dni).includes(q));
+  filtrados.sort((a,b)=>{
+    const pa = (a.u.aprobado||a.u.esAdmin)?1:0, pb = (b.u.aprobado||b.u.esAdmin)?1:0;
+    if(pa!==pb) return pa-pb;                              // pendientes primero
+    return ((dato(b)||{}).jornadas||0) - ((dato(a)||{}).jornadas||0);
+  });
+  document.getElementById('adminList').innerHTML = filtrados.map(({u, porSemana})=>{
+    const r = (w && porSemana[w]) || null;
+    const aprobado = u.aprobado || u.esAdmin;
+    const j = r ? (r.jornadas||0) : 0;
+    const det = (r && r.detalle) || {};
+    const partes = [];
+    if(det.normales) partes.push(`${det.normales} normales`);
+    if(det.he) partes.push(`${det.he} en HE`);
+    if(det.feriado) partes.push(`${det.feriado} feriado`);
+    if(det.domingo) partes.push(`${det.domingo} domingo x2`);
+    if(det.capacitacion) partes.push(`${det.capacitacion} capacitación`);
+    if(det.descansoMedico) partes.push(`${det.descansoMedico} desc. médico`);
+    const pct = Math.min(100, j/7*100);
+    const cuerpo = r && j>0
+      ? `<div class="adm-money"><span>Bruto <b>${fmtMoney(r.bruto||0)}</b></span><span>Desc. <b>-${fmtMoney(r.descuentos||0)}</b></span><span>Neto <b class="adm-neto">${fmtMoney(r.neto||0)}</b></span></div>
+         <div class="adm-det">${partes.join(' · ') || 'Sin detalle (versión anterior de la app)'}</div>`
+      : `<div class="adm-det">${r ? 'Sin turnos esta semana' : 'Sin datos de esta semana'}</div>`;
+    const botones = aprobado ? '' : `<button class="adm-btn approve-btn" data-dni="${u.dni}">Aprobar</button>`;
+    return `<div class="adm-row ${aprobado?'':'pend'}">
+      <div class="adm-jor ${j>=6?'full':''} ${j===0?'zero':''}">
+        <b>${j}</b><span>jorn.</span>
+        <i style="--p:${pct}%"></i>
+      </div>
+      <div class="adm-main">
+        <div class="adm-name">${u.nombre}${u.esAdmin?' 👑':''}<small>DNI ${u.dni} · ${SPECIALTY_LABELS[u.especialidad]||u.especialidad||''}</small></div>
+        ${cuerpo}
+      </div>
+      <div class="adm-actions">${botones}<button class="adm-btn danger delete-btn" data-dni="${u.dni}" data-nombre="${u.nombre}" aria-label="Eliminar">✕</button></div>
+    </div>`;
+  }).join('') || '<div class="adm-det" style="padding:14px;">Nadie coincide con la búsqueda.</div>';
+}
+document.getElementById('admPrev').addEventListener('click', ()=>{ if(ADM.idx < ADM.semanas.length-1){ ADM.idx++; renderAdmin(); } });
+document.getElementById('admNext').addEventListener('click', ()=>{ if(ADM.idx > 0){ ADM.idx--; renderAdmin(); } });
+document.getElementById('admSearch').addEventListener('input', renderAdmin);
+document.getElementById('adminList').addEventListener('click', async (e)=>{
+  const del = e.target.closest('.delete-btn');
+  if(del){
+    const dni = del.dataset.dni, nombre = del.dataset.nombre;
+    if(dni === currentUserProfile.dni){ alert('No puedes eliminarte a ti mismo desde aquí.'); return; }
+    if(!confirm(`¿Eliminar el registro de "${nombre}" (DNI ${dni})? Esto borra su perfil y resúmenes de la base de datos. Si su cuenta de acceso sigue activa en Firebase Authentication, podrá volver a registrarse.`)) return;
+    del.textContent = '...';
+    try{
+      const resumenesSnap = await db.collection('usuarios').doc(dni).collection('resumenes').get();
+      const batch = db.batch();
+      resumenesSnap.docs.forEach(d=>batch.delete(d.ref));
+      await batch.commit();
+      await db.collection('usuarios').doc(dni).delete();
+      loadAdminView();
+    }catch(err){ alert('No se pudo eliminar: ' + err.message); del.textContent = '✕'; }
+    return;
+  }
+  const ap = e.target.closest('.approve-btn');
+  if(ap){
+    ap.textContent = '...';
+    try{
+      await db.collection('usuarios').doc(ap.dataset.dni).update({aprobado:true});
+      loadAdminView();
+    }catch(err){ alert('No se pudo aprobar: ' + err.message); ap.textContent = 'Aprobar'; }
+  }
+});
 
 document.getElementById('adminMenuBtn').addEventListener('click', loadAdminView);
 
