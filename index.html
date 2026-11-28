@@ -636,6 +636,7 @@
   .pf-status{font-size:0.92rem; padding:8px 0; color:var(--text);}
   .pf-newloan{margin-top:14px; padding-top:12px; border-top:1px dashed var(--line);}
   .pf-newloan .field-row{display:flex; gap:8px; align-items:flex-start;} .pf-newloan .field{flex:1;}
+  .extras-main{display:flex; flex-direction:column; gap:8px; margin:12px 0 0;}
 </style>
 </head>
 <body>
@@ -780,7 +781,9 @@
       <div class="sd-row"><span>Trabajo en feriado (jornal doble)</span><span class="val money" id="rFER">S/0.00</span></div>
       <div class="sd-row"><span>Descanso dominical trabajado (jornal doble)</span><span class="val money" id="rDOMG">S/0.00</span></div>
       <div class="sd-row"><span>Horas extra (pegadas)</span><span class="val money" id="rHE">S/0.00</span></div>
-      <div class="sd-row"><span>Capacitación (pago básico)</span><span class="val money" id="rCAP">S/0.00</span></div>
+      <div class="sd-row"><span>Capacitación / licencia / examen médico (pago básico)</span><span class="val money" id="rCAP">S/0.00</span></div>
+      <div class="sd-row" id="rowBONO" style="display:none;"><span>Bono extraordinario</span><span class="val money" id="rBONO">S/0.00</span></div>
+      <div class="sd-row"><span>Subsidio por descanso médico (<span id="rDiasSubs">0</span> días)</span><span class="val money" id="rSUBS">S/0.00</span></div>
       <div class="sd-row"><span>Adicionales por barrido/limpieza</span><span class="val money" id="rADI">S/0.00</span></div>
       <div class="sd-row"><span>Asignación familiar</span><span class="val money" id="rASIGF">S/0.00</span></div>
       <div class="sd-row"><span>Dominical</span><span class="val money" id="rDOM">S/0.00</span></div>
@@ -811,6 +814,11 @@
           <label for="comedorSemanaInput">Comedor</label>
           <div class="bm-hint">Lo que te descontaron por comida extra</div>
           <input type="number" id="comedorSemanaInput" step="0.01" inputmode="decimal" placeholder="0.00">
+        </div>
+        <div class="bm-field">
+          <label for="bonoSemanaInput">Bono extraordinario (ingreso)</label>
+          <div class="bm-hint">Cierre de pliego, utilidades u otro pago especial de esta semana. Suma a tu pago y a la quinta del año; no paga AFP/ONP</div>
+          <input type="number" id="bonoSemanaInput" step="0.01" inputmode="decimal" placeholder="0.00">
         </div>
         <div class="bm-field">
           <label for="rentaSemanaInput">Renta de 5ta categoría</label>
@@ -959,6 +967,15 @@
           </section>
 
           <section class="pf-sec">
+            <h3>Dirigente sindical</h3>
+            <label class="pf-switch">
+              <input type="checkbox" id="cfgDirigente">
+              <span>Soy dirigente y tengo licencia sindical (30 días al año)</span>
+            </label>
+            <div class="pf-status" id="licStatus"></div>
+          </section>
+
+          <section class="pf-sec">
             <h3>Mi préstamo</h3>
             <label class="pf-switch" id="loanToggleChip">
               <input type="checkbox" id="cfgAplicarPrestamo">
@@ -1006,6 +1023,11 @@
               <input type="number" id="cfgRenta" step="0.01" inputmode="decimal">
             </div>
             <div class="field">
+              <label for="cfgUitAnio">UIT del año 2027 (S/) — opcional</label>
+              <input type="number" id="cfgUitAnio" step="1" inputmode="decimal" placeholder="5500">
+              <div class="pf-hint">El gobierno publica la UIT de cada año a fines de diciembre. Mientras no la escribas, se usa S/5,500 (la de 2026).</div>
+            </div>
+            <div class="field">
               <label for="cfgIngresosAcumulados">Ingresos del año antes de usar esta página (S/) — opcional</label>
               <input type="number" id="cfgIngresosAcumulados" step="0.01" inputmode="decimal">
             </div>
@@ -1023,14 +1045,64 @@
               </select>
             </div>
             <div class="field">
-              <label>Jornal básico por turno (S/)</label>
-              <input type="number" id="cfgBasico" step="0.01" inputmode="decimal">
+              <label>Convenio vigente</label>
+              <div class="pf-status" id="convResumen"></div>
+              <button type="button" class="bm-secondary" id="openConvenio">Parámetros del convenio (básico, bonos, RMV)</button>
+              <div class="pf-hint">Cuando cierren el nuevo convenio, agrega aquí la nueva vigencia con su fecha.</div>
             </div>
-            <div class="field-row">
-              <div class="field"><label>Refrigerio por turno (S/)</label><input type="number" id="cfgRefri" step="0.01" inputmode="decimal"></div>
-              <div class="field"><label>Movilidad por turno (S/)</label><input type="number" id="cfgMovil" step="0.01" inputmode="decimal"></div>
+            <input type="hidden" id="cfgBasico">
+            <div class="field">
+              <label>Subsidio por día de descanso médico (S/)</label>
+              <input type="number" id="cfgSubsidio" step="0.01" inputmode="decimal">
+              <div class="pf-hint">Según tu boleta: S/124.52 por día. Cámbialo si tu boleta muestra otro monto.</div>
             </div>
+            <input type="hidden" id="cfgRefri"><input type="hidden" id="cfgMovil">
           </details>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="convenioModal">
+    <div class="modal-panel">
+      <div class="modal-head"><span>Parámetros del convenio</span><button class="modal-close" data-close="convenioModal" aria-label="Cerrar">✕</button></div>
+      <div class="modal-body">
+        <p class="bm-intro">Cada vigencia rige desde su fecha. Las semanas anteriores se siguen calculando con los valores antiguos, así que no se mueve nada de lo que ya cobraste.</p>
+        <div id="convList"></div>
+        <div class="pf-sec" style="margin-top:16px;" id="convForm">
+          <h3 id="convFormTitle">Nueva vigencia</h3>
+          <div class="field"><label for="cvDesde">Rige desde (fecha)</label><input type="date" id="cvDesde"></div>
+          <div class="field"><label for="cvNota">Nota (opcional)</label><input type="text" id="cvNota" placeholder="Ej. Convenio 2027"></div>
+          <div class="pf-hint">Jornal básico por turno (S/)</div>
+          <div class="field-row">
+            <div class="field"><label>Estibador</label><input type="number" step="0.01" inputmode="decimal" id="cvB_estibador"></div>
+            <div class="field"><label>Tarjador</label><input type="number" step="0.01" inputmode="decimal" id="cvB_tarjador"></div>
+          </div>
+          <div class="field-row">
+            <div class="field"><label>Capataz</label><input type="number" step="0.01" inputmode="decimal" id="cvB_capataz"></div>
+            <div class="field"><label>Winchero</label><input type="number" step="0.01" inputmode="decimal" id="cvB_winchero"></div>
+          </div>
+          <div class="field-row">
+            <div class="field"><label>Refrigerio por turno (S/)</label><input type="number" step="0.01" inputmode="decimal" id="cvRefri"></div>
+            <div class="field"><label>Movilidad por turno (S/)</label><input type="number" step="0.01" inputmode="decimal" id="cvMovil"></div>
+          </div>
+          <div class="pf-hint">Bonos por operativa (% del jornal básico)</div>
+          <div class="field-row">
+            <div class="field"><label>Cuadernas</label><input type="number" step="0.01" inputmode="decimal" id="cvCuadernas"></div>
+            <div class="field"><label>Bodega</label><input type="number" step="0.01" inputmode="decimal" id="cvBodega"></div>
+            <div class="field"><label>Jornada simple</label><input type="number" step="0.01" inputmode="decimal" id="cvJsimple"></div>
+          </div>
+          <div class="field-row">
+            <div class="field"><label>Desc. congelado</label><input type="number" step="0.01" inputmode="decimal" id="cvDescCong"></div>
+            <div class="field"><label>Fruta reefer</label><input type="number" step="0.01" inputmode="decimal" id="cvFruta"></div>
+          </div>
+          <div class="pf-hint">Tarifa por tonelada (S/)</div>
+          <div class="field-row">
+            <div class="field"><label>Harina</label><input type="number" step="0.01" inputmode="decimal" id="cvHarina"></div>
+            <div class="field"><label>Congelado</label><input type="number" step="0.01" inputmode="decimal" id="cvCongelado"></div>
+          </div>
+          <div class="field"><label>Remuneración mínima (RMV) para asignación familiar (S/)</label><input type="number" step="1" inputmode="decimal" id="cvRmv"></div>
+          <button type="button" class="bm-secondary" id="cvSave">Guardar vigencia</button>
         </div>
       </div>
     </div>
@@ -1220,7 +1292,48 @@ const ASIG_FAMILIAR_POR_JORNADA = ASIG_FAMILIAR_MENSUAL / 26; // (valor base 202
 // La RMV subió a S/1,230 desde el 1 de octubre de 2026 (verificado con la
 // boleta real de la semana 41: asignación familiar por jornada = 123.00/26 =
 // 4.7308). Antes de esa fecha rige S/1,130. Se aplica por FECHA del día.
-function rmvParaFecha(iso){ return iso >= '2026-10-01' ? 1230 : 1130; }
+// ── Parámetros del convenio, con fecha de vigencia ─────────────────────────
+// Cada "vigencia" vale desde una fecha en adelante. Las semanas anteriores
+// siguen calculándose con los valores antiguos; las nuevas, con los nuevos.
+// Así, cuando se cierre el convenio basta agregar una vigencia nueva.
+function convenioPorDefecto(){
+  // Verificado con boletas reales: hasta fines de mayo 2026 el básico de
+  // estibador era S/114.80 (bono cuadernas 114.80 = 2 × 50%); desde junio 2026
+  // (cierre de pliego, +4%) es S/119.39. Tarjador/capataz/winchero de antes de
+  // junio están estimados (÷1.04), solo el de estibador está comprobado.
+  const base = {
+    desde:'2000-01-01', nota:'Hasta mayo 2026 (básico S/114.80)',
+    basico:{estibador:114.80, tarjador:114.80, capataz:125.13, winchero:175.85},
+    refri:6.00, movil:6.00,
+    cuadernas:0.50, bodega:0.55, descargaCongelado:0.65, frutaReefer:0.50, jornadaSimple:0.50,
+    harina:1.20, congelado:2.60, rmv:1130
+  };
+  const jun = JSON.parse(JSON.stringify(base));
+  jun.desde='2026-06-01'; jun.nota='Cierre de pliego 2026 (+4%, básico S/119.39)';
+  jun.basico={estibador:119.39, tarjador:119.39, capataz:130.14, winchero:182.88};
+  const oct = JSON.parse(JSON.stringify(jun));
+  oct.desde='2026-10-01'; oct.nota='Nueva RMV S/1,230 (D.S. 015-2026-TR)'; oct.rmv=1230;
+  return [base, jun, oct];
+}
+let CONVENIO = convenioPorDefecto();
+function loadConvenio(){
+  try{
+    const saved = lsGet(userStorageKey('turnos-convenio'));
+    if(Array.isArray(saved) && saved.length) CONVENIO = saved;
+  }catch(e){}
+  CONVENIO.sort((a,b)=>a.desde<b.desde?-1:1);
+}
+function saveConvenio(){ CONVENIO.sort((a,b)=>a.desde<b.desde?-1:1); lsSet(userStorageKey('turnos-convenio'), CONVENIO); }
+function paramsParaFecha(iso){
+  let r = CONVENIO[0];
+  for(const v of CONVENIO){ if(v.desde <= iso) r = v; else break; }
+  return r;
+}
+function basicoParaFecha(iso){
+  const P = paramsParaFecha(iso);
+  return (P.basico && P.basico[CFG.especialidad]) || CFG.basico;
+}
+function rmvParaFecha(iso){ return paramsParaFecha(iso).rmv || 1130; }
 function asigDiariaParaFecha(iso){ return rmvParaFecha(iso)*0.10/26; }
 
 const UIT_2026 = 5500;
@@ -1262,12 +1375,92 @@ function calcularRenta5taSemanal(jornalCompletoSemana, ingresosAcumulados, seman
   return {semanal: impuestoAnual / semanasRestantes, tasaMarginal, baseImponible, anualProyectado, semanasRestantes};
 }
 
+// ===== Renta de 5ta categoría — método PDP, desde el 04/01/2027 =====
+// Reconstruido con las boletas 37–47 de 2026 y el "Seguimiento" de RRHH:
+//  1) Se proyecta el año: lo ya ganado + el pago ORDINARIO de esta semana
+//     repetido por las semanas que faltan (incluida esta) + los bonos
+//     extraordinarios solo UNA vez.
+//  2) Se resta 7 UIT y se aplica la escala (8% / 14% / 17% / 20% / 30%).
+//  3) Se descuenta lo ya retenido en el año y el saldo se reparte entre las
+//     semanas que faltan. Si da negativo, la retención de la semana es 0.
+// El año 2027 empieza de cero (sin acumulado previo). Las semanas pasadas
+// usan la retención REAL de tu boleta si la escribiste en "Mi boleta"; si
+// no, la estimada. Qué conceptos cuentan como pago ordinario se ajusta aquí:
+const RENTA_V2_DESDE = '2027-01-04';           // lunes de la semana ISO 1 de 2027
+// Calibrado con 10 boletas (sem. 37–47) + el Seguimiento: PDP proyecta como
+// pago ordinario básico, dominical, horas extra, feriado/descanso trabajado,
+// gratificación (con su 9%) y CTS. NO proyecta vacaciones, refrigerio/movilidad,
+// capacitación ni bonos (esos suman una sola vez). Error medio ≈ S/0.60 por semana.
+const RENTA_V2_ORDINARIO = {vacaciones:false, gratificacion:true, cts:true};
+function uitParaAnio(y){
+  if(y === 2026) return 5500;
+  return CFG.uitAnio > 0 ? CFG.uitAnio : 5500;  // 2027: provisional hasta que se publique
+}
+function impuestoAnualRenta(rap, uit){
+  const base = Math.max(0, rap - 7*uit);
+  const tramos = [[5,.08],[20,.14],[35,.17],[45,.20],[Infinity,.30]];
+  let imp = 0, prev = 0;
+  for(const [mult, tasa] of tramos){
+    const hasta = mult*uit;
+    imp += Math.max(0, Math.min(base, hasta) - prev) * tasa;
+    prev = hasta;
+  }
+  return imp;
+}
+function semanasDelAnio(y){ return getISOWeekNumber(new Date(y, 11, 28)); }
+// Ingreso afecto de una semana: S = pago ordinario (se proyecta), O = bonos (una vez)
+function ingresoAfectoSemana(monday, weekDataObj){
+  const dates = weekDates(monday);
+  const monToSat = computeMonToSatCompleteFor(weekDataObj, dates);
+  const aplicaRM = computeWeekJornadasFor(weekDataObj, dates, monday) >= 7;
+  const roles = computeWeekRoles(monday, weekDataObj);
+  let JB=0,FER=0,DOMG=0,HE=0,ADI=0,ASIGF=0,CAP=0,DOMIN=0,RM=0;
+  dates.forEach((d,i)=>{
+    const k = isoDate(d);
+    const r = computeDay(k, weekDataObj[k] || DEFAULT_DAY_DATA, aplicaRM, (i===6) && monToSat, roles[k]);
+    JB+=r.jornadaBasica; FER+=r.feriadoGross; DOMG+=r.domingoGross; HE+=r.heGross;
+    ADI+=r.adicionales; ASIGF+=r.asignacionFamiliar; CAP+=r.capacitacion; DOMIN+=r.dominicalDia; RM+=r.refriMov;
+  });
+  const base = JB+HE+FER+DOMG+CAP+ASIGF;
+  let S = JB+FER+DOMG+HE+ASIGF+DOMIN;
+  if(RENTA_V2_ORDINARIO.vacaciones)    S += 0.0833*base;
+  if(RENTA_V2_ORDINARIO.gratificacion) S += 0.1667*base*1.09;
+  if(RENTA_V2_ORDINARIO.cts)           S += 0.0833*base;
+  return {S, O: ADI + CAP + RM + getWeekBono(weekDataObj)};
+}
+function calcularRentaV2(monday, weekDataObj){
+  const y = monday.getFullYear();
+  const uit = uitParaAnio(y);
+  const totalSem = semanasDelAnio(y);
+  let acum = 0, retPrev = 0;
+  const m = new Date(y, 0, 4); const primero = getMonday(m);   // lunes de la semana ISO 1
+  for(let w = new Date(primero); w < monday; w.setDate(w.getDate()+7)){
+    const obj = lsGet(weekKey(w)) || {};
+    const a = ingresoAfectoSemana(w, obj);
+    const ov = getWeekRentaOverride(obj);
+    let ret = 0;
+    if(ov !== null) ret = ov;
+    else if(a.S + a.O > 0){
+      const N = totalSem - getISOWeekNumber(w) + 1;
+      ret = Math.max(0, (impuestoAnualRenta(acum + a.S*N + a.O, uit) - retPrev) / N);
+    }
+    acum += a.S + a.O; retPrev += ret;
+  }
+  const cur = ingresoAfectoSemana(monday, weekDataObj);
+  const N = totalSem - getISOWeekNumber(monday) + 1;
+  const rap = acum + cur.S*N + cur.O;
+  const imp = impuestoAnualRenta(rap, uit);
+  const semanal = (cur.S + cur.O > 0) ? Math.max(0, (imp - retPrev)/N) : 0;
+  return {semanal, rap, imp, retPrev, N, uit};
+}
+function usaRentaV2(monday){ return isoDate(monday) >= RENTA_V2_DESDE; }
+
 let CFG = {
   especialidad:'estibador', basico:119.39, refri:6.00, movil:6.00,
   sistemaPension:'onp', afpPct:13.00,
   p6:200, p5:150, p4:100, cuotaSindical:100, renta:0, rentaAuto:true, aplicarPrestamo:true,
   tieneAsignacionFamiliar:false, ingresosAcumuladosAnio:0, prestamoTotal:0,
-  prestamoDesde:'', prestamoHasta:'', prestamosPrevios:[]
+  prestamoDesde:'', prestamoHasta:'', prestamosPrevios:[], subsidioDiario:124.52, uitAnio:0
 };
 
 let currentMonday = getMonday(new Date());
@@ -1334,6 +1527,7 @@ function loanInCurrentPeriod(mondayISO){
   return (!CFG.prestamoDesde || mondayISO >= CFG.prestamoDesde) && (!CFG.prestamoHasta || mondayISO <= CFG.prestamoHasta);
 }
 async function loadConfig(){
+  loadConvenio();
   const saved = lsGet(userStorageKey('turnos-config-general'));
   if(saved){
     if(saved.sistemaPension === undefined){
@@ -1354,6 +1548,7 @@ async function saveConfig(){
 function applyConfigToInputs(){
   document.getElementById('cfgEspecialidad').value = CFG.especialidad;
   document.getElementById('cfgBasico').value = CFG.basico;
+  if(typeof renderConvenio==='function') renderConvenio();
   document.getElementById('cfgRefri').value = CFG.refri;
   document.getElementById('cfgMovil').value = CFG.movil;
   document.getElementById('cfgSistemaPension').value = CFG.sistemaPension;
@@ -1368,9 +1563,13 @@ function applyConfigToInputs(){
   document.getElementById('cfgRentaManualField').style.display = CFG.rentaAuto ? 'none' : 'flex';
   document.getElementById('cfgAplicarPrestamo').checked = CFG.aplicarPrestamo;
   document.getElementById('cfgAsignacionFamiliar').checked = CFG.tieneAsignacionFamiliar;
+  document.getElementById('cfgDirigente').checked = !!CFG.dirigente;
+  refreshLicStatus();
   document.getElementById('asigFamiliarMontoLabel').textContent = fmtMoney(asigDiariaParaFecha(isoDate(new Date())));
   document.getElementById('cfgIngresosAcumulados').value = CFG.ingresosAcumuladosAnio;
   document.getElementById('cfgPrestamoTotal').value = CFG.prestamoTotal;
+  document.getElementById('cfgSubsidio').value = CFG.subsidioDiario;
+  document.getElementById('cfgUitAnio').value = CFG.uitAnio || '';
   updateTitle();
 }
 function updateTitle(){
@@ -1392,6 +1591,8 @@ function readConfigFromInputs(){
   CFG.tieneAsignacionFamiliar = document.getElementById('cfgAsignacionFamiliar').checked;
   CFG.ingresosAcumuladosAnio = parseFloat(document.getElementById('cfgIngresosAcumulados').value)||0;
   CFG.prestamoTotal = parseFloat(document.getElementById('cfgPrestamoTotal').value)||0;
+  CFG.subsidioDiario = parseFloat(document.getElementById('cfgSubsidio').value)||0;
+  CFG.uitAnio = parseFloat(document.getElementById('cfgUitAnio').value)||0;
 }
 
 async function loadWeek(){
@@ -1406,7 +1607,7 @@ async function loadWeek(){
         turnos:{amanecida:false,dia:false,tarde:false},
         cuadernas:false, bodega:false,
         operativa:'ninguna', toneladas:0,
-        descargaCongelado:false, frutaReefer:false, jornadaSimple:false, capacitacion:false
+        descargaCongelado:false, frutaReefer:false, jornadaSimple:false, capacitacion:false, descansoMedico:false
       };
     } else {
       // completar campos nuevos si la semana fue guardada con una versión anterior
@@ -1416,6 +1617,7 @@ async function loadWeek(){
       if(weekData[k].frutaReefer===undefined) weekData[k].frutaReefer=false;
       if(weekData[k].jornadaSimple===undefined) weekData[k].jornadaSimple=false;
       if(weekData[k].capacitacion===undefined) weekData[k].capacitacion=false;
+      if(weekData[k].descansoMedico===undefined) weekData[k].descansoMedico=false;
     }
   });
 }
@@ -1438,6 +1640,14 @@ function getWeekRentaOverride(weekDataObj){
   const obj = weekDataObj !== undefined ? weekDataObj : weekData;
   const v = obj && obj._renta;
   return (typeof v === 'number' && isFinite(v) && v >= 0) ? v : null;
+}
+// Bono extraordinario de la semana (cierre de pliego, utilidades, etc.). Se
+// suma al bruto y a la renta de 5ta del año, pero NO paga AFP/ONP (boletas 10
+// y 23: la AFP solo se calcula sobre el pago regular).
+function getWeekBono(weekDataObj){
+  const obj = weekDataObj !== undefined ? weekDataObj : weekData;
+  const v = obj && obj._bono;
+  return (typeof v === 'number' && isFinite(v) && v > 0) ? v : 0;
 }
 function setCurrentWeekComedor(value){
   weekData._comedor = value;
@@ -1748,6 +1958,7 @@ function countLoanAccumulated(){
         const {roles} = getTurnoRoles(dd);
         TURNOS.forEach(t=>{ if(roles[t.key]) totalJornadasSemana++; });
       }
+      if(dd && (dd.capacitacion || dd.descansoMedico)) totalJornadasSemana += (dd.capacitacion?1:0) + (dd.descansoMedico?1:0);
     });
     let prestamoSemana = 0;
     if(totalJornadasSemana>=6) prestamoSemana = CFG.p6;
@@ -1836,7 +2047,7 @@ function computeWeekJornadasFor(weekDataObj, dates, monday){
 }
 const DEFAULT_DAY_DATA = {
   turnos:{amanecida:false,dia:false,tarde:false}, cuadernas:false, bodega:false,
-  operativa:'ninguna', toneladas:0, descargaCongelado:false, frutaReefer:false, jornadaSimple:false, capacitacion:false
+  operativa:'ninguna', toneladas:0, descargaCongelado:false, frutaReefer:false, jornadaSimple:false, capacitacion:false, descansoMedico:false, licencia:false
 };
 function computeWeekDayAmounts(monday, weekDataObj){
   const dates = weekDates(monday);
@@ -1987,7 +2198,7 @@ function computeWeekSummary(monday, weekDataObj){
   const totalJornadasWeek = computeWeekJornadasFor(weekDataObj, dates, monday);
   const aplicaRM = totalJornadasWeek >= 7;
   const weekRoles = computeWeekRoles(monday, weekDataObj);
-  let JB=0,FER=0,DOMG=0,HE=0,ADI=0,ASIGF=0,RM=0,CAP=0,DOMIN=0;
+  let JB=0,FER=0,DOMG=0,HE=0,ADI=0,ASIGF=0,RM=0,CAP=0,DOMIN=0,SUBS=0,diasSubs=0;
   let jornadasNormales=0,jornadasHE=0,jornadasFeriado=0,jornadasDomingo=0,jornadasCap=0;
 
   dates.forEach((d,i)=>{
@@ -1996,7 +2207,7 @@ function computeWeekSummary(monday, weekDataObj){
     const domingoRecargo = (i===6) && monToSatComplete;
     const r = computeDay(k, dayData, aplicaRM, domingoRecargo, weekRoles[k]);
     JB+=r.jornadaBasica; FER+=r.feriadoGross; DOMG+=r.domingoGross; HE+=r.heGross;
-    ADI+=r.adicionales; ASIGF+=r.asignacionFamiliar; RM+=r.refriMov; CAP+=r.capacitacion; DOMIN+=r.dominicalDia;
+    ADI+=r.adicionales; ASIGF+=r.asignacionFamiliar; RM+=r.refriMov; CAP+=r.capacitacion; DOMIN+=r.dominicalDia; SUBS+=r.subsidio; diasSubs+=r.jornadasSubsidio;
     jornadasNormales+=r.jornadasNormales; jornadasHE+=r.jornadasHE;
     jornadasFeriado+=r.jornadasFeriado; jornadasDomingo+=r.jornadasDomingo; jornadasCap+=r.jornadasCapacitacion;
   });
@@ -2009,21 +2220,24 @@ function computeWeekSummary(monday, weekDataObj){
   const cts = 0.0833*base;
   const vacaciones = 0.0833*base;
   const jornalCompleto = JB+FER+DOMG+HE+CAP+ADI+ASIGF+dominical+gratificacion+bonifExtra+cts+vacaciones;
-  const totalBruto = jornalCompleto+RM;
+  const bonoSem = getWeekBono(weekDataObj);
+  const totalBruto = jornalCompleto+RM+SUBS+bonoSem;
 
   // Base de cálculo AFP/ONP verificada con boletas reales (semanas 37, 38
   // y 40): jornada básica (incl. feriado/domingo) + horas extra + dominical
-  // + vacaciones + adicionales (bonos/barridos/operativas especiales) —
-  // excluye gratificación, bonif. extra, CTS y refrigerio/movilidad.
-  const baseAFP = JB+FER+DOMG+HE+CAP+ASIGF+dominical+vacaciones+ADI;
+  // + vacaciones + adicionales (bonos/barridos/operativas especiales) +
+  // subsidio por descanso médico (boletas 45 y 46) — excluye gratificación,
+  // bonif. extra, CTS y refrigerio/movilidad.
+  const baseAFP = JB+FER+DOMG+HE+CAP+ASIGF+dominical+vacaciones+ADI+SUBS;
   const afp = baseAFP*(CFG.afpPct/100);
   let prestamo = 0;
+  const diasPrestamo = totalJornadas + diasSubs;
   if(loanAppliesTo(isoDate(monday))){
-    if(totalJornadas>=6) prestamo=CFG.p6; else if(totalJornadas===5) prestamo=CFG.p5; else if(totalJornadas===4) prestamo=CFG.p4;
+    if(diasPrestamo>=6) prestamo=CFG.p6; else if(diasPrestamo===5) prestamo=CFG.p5; else if(diasPrestamo===4) prestamo=CFG.p4;
   }
-  const jornalBasicoNormalSemana = CFG.basico*6*1.5;
+  const jornalBasicoNormalSemana = basicoParaFecha(isoDate(monday))*6*1.5;
   const rentaOv = getWeekRentaOverride(weekDataObj);
-  const renta = rentaOv !== null ? rentaOv : (CFG.rentaAuto ? calcularRenta5taSemanal(jornalCompleto, CFG.ingresosAcumuladosAnio, getISOWeekNumber(monday), jornalBasicoNormalSemana).semanal : CFG.renta);
+  const renta = rentaOv !== null ? rentaOv : (CFG.rentaAuto ? (usaRentaV2(monday) ? calcularRentaV2(monday, weekDataObj).semanal : calcularRenta5taSemanal(jornalCompleto, CFG.ingresosAcumuladosAnio, getISOWeekNumber(monday), jornalBasicoNormalSemana).semanal) : CFG.renta);
   const cuotaSindicalSemana = getWeekCuotaSindical(monday, weekDataObj);
   const comedorSemana = getWeekComedor(monday, weekDataObj);
   const totalDescuentos = afp+prestamo+comedorSemana+cuotaSindicalSemana+renta;
@@ -2140,13 +2354,16 @@ function computeDay(dateISO, dayData, aplicaRM, domingoRecargo, weekRolesForDay)
   let jornadaBasica=0, feriadoGross=0, domingoGross=0, heGross=0, refriMov=0, adicionales=0, asignacionFamiliar=0;
   let jornadasNormales=0, jornadasHE=0, jornadasFeriado=0, jornadasDomingo=0;
   let capacitacion=0, jornadasCapacitacion=0;
+  let subsidio=0, jornadasSubsidio=0;
 
   // Con asignación familiar, el "jornal" que se usa para horas extra,
   // feriado/descanso doble y dominical es básico + asignación diaria
   // (verificado con las boletas de Huaman sem. 38 y Lazo sem. 41), mientras
   // que la jornada básica simple y la capacitación pagan solo el básico.
   const aDia = CFG.tieneAsignacionFamiliar ? asigDiariaParaFecha(dateISO) : 0;
-  const jornalEf = CFG.basico + aDia;
+  const PV = paramsParaFecha(dateISO);
+  const BAS = basicoParaFecha(dateISO);
+  const jornalEf = BAS + aDia;
 
   TURNOS.forEach(t=>{
     const role = roles[t.key];
@@ -2154,7 +2371,7 @@ function computeDay(dateISO, dayData, aplicaRM, domingoRecargo, weekRolesForDay)
     // Refrigerio y movilidad se pagan por cada jornada, sin umbral —
     // confirmado con la boleta real (revertido: no depende de llegar a
     // la 7ma jornada).
-    refriMov += CFG.refri + CFG.movil;
+    refriMov += PV.refri + PV.movil;
     if(role==='normal'){
       // Asignación familiar: 1/26 por cada jornada efectivamente laborada
       // (solo para quienes tienen hijos y activaron la casilla).
@@ -2166,7 +2383,7 @@ function computeDay(dateISO, dayData, aplicaRM, domingoRecargo, weekRolesForDay)
         domingoGross += jornalEf*2;
         jornadasDomingo++;
       } else {
-        jornadaBasica += CFG.basico;
+        jornadaBasica += BAS;
         jornadasNormales++;
       }
     } else {
@@ -2180,17 +2397,17 @@ function computeDay(dateISO, dayData, aplicaRM, domingoRecargo, weekRolesForDay)
   // limpieza de bodega en el turno de 00 y otra vez en el de 16), así que se
   // guarda como CANTIDAD (0-3) y no como casilla sí/no. Los datos viejos
   // guardados como true/false se leen como 1/0.
-  adicionales += CFG.basico*0.50*opCount(dayData.cuadernas);
-  adicionales += CFG.basico*0.55*opCount(dayData.bodega);
-  adicionales += CFG.basico*BONIF_DESCARGA_CONGELADO*opCount(dayData.descargaCongelado);
-  adicionales += CFG.basico*BONIF_FRUTA_REEFER*opCount(dayData.frutaReefer);
-  adicionales += CFG.basico*BONIF_JORNADA_SIMPLE*opCount(dayData.jornadaSimple);
+  adicionales += BAS*PV.cuadernas*opCount(dayData.cuadernas);
+  adicionales += BAS*PV.bodega*opCount(dayData.bodega);
+  adicionales += BAS*PV.descargaCongelado*opCount(dayData.descargaCongelado);
+  adicionales += BAS*PV.frutaReefer*opCount(dayData.frutaReefer);
+  adicionales += BAS*PV.jornadaSimple*opCount(dayData.jornadaSimple);
 
   // Tarifa por tonelada (destajo): "se aplicará el pago, o por jornada o por
   // tonelada, el que sea mayor" (Cláusula Tercera del convenio).
   let tonelajePay = 0;
-  if(dayData.operativa === 'harina') tonelajePay = (dayData.toneladas||0) * TARIFA_HARINA;
-  else if(dayData.operativa === 'congelado') tonelajePay = (dayData.toneladas||0) * TARIFA_CONGELADO;
+  if(dayData.operativa === 'harina') tonelajePay = (dayData.toneladas||0) * PV.harina;
+  else if(dayData.operativa === 'congelado') tonelajePay = (dayData.toneladas||0) * PV.congelado;
 
   if(tonelajePay > 0){
     const baseJornadaDelDia = jornadaBasica + feriadoGross + domingoGross;
@@ -2205,7 +2422,18 @@ function computeDay(dateISO, dayData, aplicaRM, domingoRecargo, weekRolesForDay)
   // (8h, S/119.39) que NO se marca como turno. No genera hora extra ni
   // refrigerio/movilidad, pero sí cuenta como día trabajado para el
   // dominical y entra a la base de gratificación/CTS/vacaciones/AFP.
-  if(dayData.capacitacion){ capacitacion = CFG.basico; jornadasCapacitacion = 1; asignacionFamiliar += aDia; }
+  if(dayData.capacitacion){ capacitacion = BAS; jornadasCapacitacion = 1; asignacionFamiliar += aDia; }
+  // Licencia sindical (dirigentes): se paga el básico del día, sin refrigerio
+  // ni movilidad, y entra a la base del dominical, gratificación y CTS
+  // (verificado con las boletas 9, 12, 18, 19 y 34). No cuenta como turno.
+  if(dayData.licencia){ capacitacion += BAS; jornadasCapacitacion += 1; }
+
+  // Descanso médico (verificado con boletas semanas 45 y 46): se paga un
+  // subsidio fijo por día (S/124.52). NO entra a gratificación, CTS,
+  // vacaciones ni dominical, no genera refrigerio/movilidad ni cuenta como
+  // día trabajado, pero sí va a la base del AFP/ONP y cuenta como día para
+  // la escala del préstamo.
+  if(dayData.descansoMedico){ subsidio = CFG.subsidioDiario; jornadasSubsidio = 1; }
 
   const diasTrabajados = (TURNOS.some(t=>dayData.turnos[t.key]) || jornadasCapacitacion) ? 1 : 0;
   // Los "adicionales" (barridos, bonos por operativa, jornada simple) se
@@ -2225,9 +2453,9 @@ function computeDay(dateISO, dayData, aplicaRM, domingoRecargo, weekRolesForDay)
   const ctsDia = 0.0833*baseColaterales;
   const vacacionesDia = 0.0833*baseColaterales;
   const jornalCompletoDia = baseColaterales+adicionales+dominicalDia+gratificacionDia+bonifExtraDia+ctsDia+vacacionesDia;
-  const subtotalDia = jornalCompletoDia+refriMov;
+  const subtotalDia = jornalCompletoDia+refriMov+subsidio;
 
-  return {jornadaBasica, feriadoGross, domingoGross, heGross, refriMov, adicionales, asignacionFamiliar, dominicalDia, gratificacionDia, bonifExtraDia, ctsDia, vacacionesDia, subtotalDia, isFeriado, feriadoInfo, aplicarRecargoDomingo, esPegada, crossDayPegada, warning, diasTrabajados, jornadasNormales, jornadasHE, jornadasFeriado, jornadasDomingo, capacitacion, jornadasCapacitacion, roles};
+  return {subsidio, jornadasSubsidio, jornadaBasica, feriadoGross, domingoGross, heGross, refriMov, adicionales, asignacionFamiliar, dominicalDia, gratificacionDia, bonifExtraDia, ctsDia, vacacionesDia, subtotalDia, isFeriado, feriadoInfo, aplicarRecargoDomingo, esPegada, crossDayPegada, warning, diasTrabajados, jornadasNormales, jornadasHE, jornadasFeriado, jornadasDomingo, capacitacion, jornadasCapacitacion, roles};
 }
 
 function buildDayChipHTML(k, i, d, aplicaRM){
@@ -2244,7 +2472,7 @@ function buildDayChipHTML(k, i, d, aplicaRM){
   else if(result.diasTrabajados) statusClass = 'has-work';
 
   const selectedClass = i===selectedDayIndex ? 'selected' : '';
-  const amountLabel = result.diasTrabajados ? fmtMoney(result.subtotalDia).replace('S/','') : '—';
+  const amountLabel = (result.diasTrabajados || result.subsidio>0) ? fmtMoney(result.subtotalDia).replace('S/','') : '—';
 
   return `<button class="day-chip ${statusClass} ${selectedClass}" data-day-index="${i}">
     <span class="dc-dot"></span>
@@ -2298,6 +2526,20 @@ function buildDayDetailHTML(k, i, d, aplicaRM){
                 </div>`;
       }).join('')}
     </div>
+    <div class="extras extras-main">
+          <label class="chip ${dayData.capacitacion?'checked':''}">
+            <input type="checkbox" data-date="${k}" data-extra="capacitacion" ${dayData.capacitacion?'checked':''}>
+            Capacitación o examen médico (pago básico, sin marcar turno)
+          </label>
+          ${(CFG.dirigente || dayData.licencia) ? `<label class="chip ${dayData.licencia?'checked':''}">
+            <input type="checkbox" data-date="${k}" data-extra="licencia" ${dayData.licencia?'checked':''}>
+            Licencia sindical (pago básico, sin marcar turno)
+          </label>` : ''}
+          <label class="chip ${dayData.descansoMedico?'checked':''}">
+            <input type="checkbox" data-date="${k}" data-extra="descansoMedico" ${dayData.descansoMedico?'checked':''}>
+            Descanso médico (subsidio del día)
+          </label>
+        </div>
     <details class="ops-toggle" data-ops="${k}" ${opsOpen?'open':''}>
       <summary>Operativas especiales (barridos, bonos, destajo)</summary>
       <div class="ops-body">
@@ -2319,10 +2561,6 @@ function buildDayDetailHTML(k, i, d, aplicaRM){
             </span>
           </div>`;
           }).join('')}
-          <label class="chip ${dayData.capacitacion?'checked':''}">
-            <input type="checkbox" data-date="${k}" data-extra="capacitacion" ${dayData.capacitacion?'checked':''}>
-            Capacitación (8h, pago básico, sin marcar turno)
-          </label>
         </div>
         <div class="destajo-row">
           <select class="destajo-select" data-date="${k}">
@@ -2426,6 +2664,7 @@ dayDetailContainer.addEventListener('change', async (e)=>{
     const date = chk.dataset.date, extra = chk.dataset.extra;
     weekData[date][extra] = chk.checked;
     await saveWeek();
+    if(extra==='licencia') refreshLicStatus();
     updateSingleDay(date);
     return;
   }
@@ -2465,7 +2704,7 @@ function renderSummary(){
   const dates = weekDates(currentMonday);
   const aplicaRM = countWeekJornadas() >= 7;
   const monToSatComplete = weekMonToSatComplete();
-  let JB=0, FER=0, DOMG=0, HE=0, ADI=0, ASIGF=0, RM=0, CAP=0, DOMIN=0, diasTrabajados=0;
+  let JB=0, FER=0, DOMG=0, HE=0, ADI=0, ASIGF=0, RM=0, CAP=0, DOMIN=0, diasTrabajados=0, SUBS=0, diasSubs=0;
   let jornadasNormales=0, jornadasHE=0, jornadasFeriado=0, jornadasDomingo=0, jornadasCap=0;
 
   const weekRoles = computeWeekRoles(currentMonday, weekData);
@@ -2473,7 +2712,7 @@ function renderSummary(){
     const k = isoDate(d);
     const domingoRecargo = (i===6) && monToSatComplete;
     const r = computeDay(k, weekData[k], aplicaRM, domingoRecargo, weekRoles[k]);
-    JB+=r.jornadaBasica; FER+=r.feriadoGross; DOMG+=r.domingoGross; HE+=r.heGross; ADI+=r.adicionales; ASIGF+=r.asignacionFamiliar; RM+=r.refriMov; CAP+=r.capacitacion; DOMIN+=r.dominicalDia;
+    JB+=r.jornadaBasica; FER+=r.feriadoGross; DOMG+=r.domingoGross; HE+=r.heGross; ADI+=r.adicionales; ASIGF+=r.asignacionFamiliar; RM+=r.refriMov; CAP+=r.capacitacion; DOMIN+=r.dominicalDia; SUBS+=r.subsidio; diasSubs+=r.jornadasSubsidio;
     diasTrabajados += r.diasTrabajados;
     jornadasCap += r.jornadasCapacitacion;
     jornadasNormales += r.jornadasNormales;
@@ -2491,32 +2730,38 @@ function renderSummary(){
   const vacaciones = 0.0833*base;
 
   const jornalCompleto = JB+FER+DOMG+HE+CAP+ADI+ASIGF+dominical+gratificacion+bonifExtra+cts+vacaciones;
-  const totalBruto = jornalCompleto + RM;
+  const bonoSem = getWeekBono(weekData);
+  const totalBruto = jornalCompleto + RM + SUBS + bonoSem;
 
   // Base de cálculo AFP/ONP verificada con boletas reales (semanas 37, 38
   // y 40): jornada básica (incl. feriado/domingo) + horas extra + dominical
   // + vacaciones + adicionales (bonos/barridos/operativas especiales) —
   // excluye gratificación, bonif. extra, CTS y refrigerio/movilidad.
-  const baseAFP = JB+FER+DOMG+HE+CAP+ASIGF+dominical+vacaciones+ADI;
+  const baseAFP = JB+FER+DOMG+HE+CAP+ASIGF+dominical+vacaciones+ADI+SUBS;
   const afp = baseAFP * (CFG.afpPct/100);
   const afpLabels = {onp:'ONP (13%)', habitat:'AFP Habitat (11.37%)', integra:'AFP Integra (11.37%)', prima:'AFP Prima (11.37%)', profuturo:'AFP Profuturo (11.37%)', manual:'Pensión (personalizado)'};
   document.getElementById('rAFPLabel').textContent = afpLabels[CFG.sistemaPension] || 'AFP/ONP';
   let prestamo = 0;
+  const diasPrestamo = totalJornadas + diasSubs;
   if(loanAppliesTo(isoDate(currentMonday))){
-    if(totalJornadas>=6) prestamo = CFG.p6;
-    else if(totalJornadas===5) prestamo = CFG.p5;
-    else if(totalJornadas===4) prestamo = CFG.p4;
+    if(diasPrestamo>=6) prestamo = CFG.p6;
+    else if(diasPrestamo===5) prestamo = CFG.p5;
+    else if(diasPrestamo===4) prestamo = CFG.p4;
     else prestamo = 0;
   }
   let rentaCalculada, tasaMarginalInfo = null;
   const rentaOverride = getWeekRentaOverride(weekData);
   if(rentaOverride !== null){
     rentaCalculada = rentaOverride;
+  } else if(CFG.rentaAuto && usaRentaV2(currentMonday)){
+    const v2 = calcularRentaV2(currentMonday, weekData);
+    rentaCalculada = v2.semanal;
+    tasaMarginalInfo = -1; // marca: método PDP 2027
   } else if(CFG.rentaAuto){
     const semanaActualNum = getISOWeekNumber(currentMonday);
     const acumuladoAuto = countYearEarningsBefore(currentMonday);
     const ingresosAcumuladosTotal = acumuladoAuto + (CFG.ingresosAcumuladosAnio||0);
-    const jornalBasicoNormalSemana = CFG.basico*6*1.5;
+    const jornalBasicoNormalSemana = basicoParaFecha(isoDate(currentMonday))*6*1.5;
     const r5ta = calcularRenta5taSemanal(jornalCompleto, ingresosAcumuladosTotal, semanaActualNum, jornalBasicoNormalSemana);
     rentaCalculada = r5ta.semanal;
     tasaMarginalInfo = r5ta.tasaMarginal;
@@ -2535,7 +2780,7 @@ function renderSummary(){
   document.getElementById('rRentaLabel').textContent = rentaOverride !== null
     ? 'Renta 5ta (según tu boleta)'
     : (CFG.rentaAuto
-      ? `Renta 5ta (automático, tasa marginal ${Math.round(tasaMarginalInfo*100)}%)`
+      ? (tasaMarginalInfo === -1 ? 'Renta 5ta (estimada con el método de PDP)' : `Renta 5ta (automático, tasa marginal ${Math.round(tasaMarginalInfo*100)}%)`)
       : 'Renta 5ta (manual)');
   const rentaInput = document.getElementById('rentaSemanaInput');
   if(document.activeElement !== rentaInput) rentaInput.value = rentaOverride !== null ? rentaOverride : '';
@@ -2554,6 +2799,7 @@ function renderSummary(){
   if(jornadasFeriado>0) quickParts.push(jornadasFeriado + ' en feriado');
   if(jornadasDomingo>0) quickParts.push(jornadasDomingo + ' en domingo x2');
   if(jornadasCap>0) quickParts.push(jornadasCap + ' capacitación');
+  if(diasSubs>0) quickParts.push(diasSubs + (diasSubs===1?' día':' días') + ' de descanso médico');
   document.getElementById('jornadasQuickView').textContent = quickParts.join(' · ');
   document.getElementById('totalBruto').textContent = fmtMoney(totalBruto);
   document.getElementById('rJB').textContent = fmtMoney(JB);
@@ -2561,6 +2807,12 @@ function renderSummary(){
   document.getElementById('rDOMG').textContent = fmtMoney(DOMG);
   document.getElementById('rHE').textContent = fmtMoney(HE);
   document.getElementById('rCAP').textContent = fmtMoney(CAP);
+  document.getElementById('rBONO').textContent = fmtMoney(bonoSem);
+  document.getElementById('rowBONO').style.display = bonoSem > 0 ? '' : 'none';
+  const bonoInput = document.getElementById('bonoSemanaInput');
+  if(document.activeElement !== bonoInput) bonoInput.value = bonoSem || '';
+  document.getElementById('rSUBS').textContent = fmtMoney(SUBS);
+  document.getElementById('rDiasSubs').textContent = diasSubs;
   document.getElementById('rADI').textContent = fmtMoney(ADI);
   document.getElementById('rASIGF').textContent = fmtMoney(ASIGF);
   document.getElementById('rDOM').textContent = fmtMoney(dominical);
@@ -2640,6 +2892,14 @@ document.getElementById('manualCompareBtn').addEventListener('click', ()=>{
 document.getElementById('comedorSemanaInput').addEventListener('change', async (e)=>{
   if(isCurrentWeekLocked()){ e.target.value = getWeekComedor(currentMonday) || ''; return; }
   setCurrentWeekComedor(parseFloat(e.target.value)||0);
+  await saveWeek();
+  renderSummary();
+});
+
+document.getElementById('bonoSemanaInput').addEventListener('change', async (e)=>{
+  if(isCurrentWeekLocked()){ e.target.value = getWeekBono() || ''; return; }
+  const v = Math.max(0, parseFloat(e.target.value)||0);
+  if(v > 0) weekData._bono = v; else delete weekData._bono;
   await saveWeek();
   renderSummary();
 });
@@ -2918,13 +3178,71 @@ document.getElementById('cuotaWeeksList').addEventListener('change', async (e)=>
   renderSummary();
 });
 
-['comedorSemanaInput','rentaSemanaInput'].forEach(id=>{
+['comedorSemanaInput','bonoSemanaInput','rentaSemanaInput'].forEach(id=>{
   document.getElementById(id).addEventListener('input', (e)=>{
     e.target.dispatchEvent(new Event('change'));
   });
 });
 document.getElementById('calcBtn').addEventListener('click', ()=>openModal('calcModal'));
 document.getElementById('boletaCta').addEventListener('click', ()=>{ renderCuotaWeeks(); openModal('boletaModal'); });
+
+// ── Editor de parámetros del convenio ──
+function renderConvenio(){
+  const hoy = paramsParaFecha(isoDate(new Date()));
+  const r = document.getElementById('convResumen');
+  if(r) r.textContent = `Hoy: básico ${fmtMoney(hoy.basico[CFG.especialidad]||CFG.basico)} · refri+movilidad ${fmtMoney(hoy.refri+hoy.movil)} · RMV ${fmtMoney(hoy.rmv)}`;
+  const box = document.getElementById('convList'); if(!box) return;
+  box.innerHTML = '';
+  CONVENIO.forEach((v,i)=>{
+    const sig = CONVENIO[i+1];
+    const row = document.createElement('div');
+    row.className='fer-row';
+    const rango = (i===0 ? 'Desde el inicio' : 'Desde '+v.desde) + (sig ? ' hasta '+sig.desde : ' en adelante');
+    row.innerHTML = `<div style="flex:1;min-width:0;"><b>${rango}</b><div class="pf-hint" style="margin:2px 0 0;">${v.nota||''} · básico ${fmtMoney(v.basico[CFG.especialidad]||0)} · RMV ${fmtMoney(v.rmv)}</div></div>`;
+    const e = document.createElement('button'); e.type='button'; e.className='bm-secondary'; e.textContent='Editar'; e.style.width='auto';
+    e.onclick=()=>fillConvForm(i);
+    row.appendChild(e);
+    if(i>0){
+      const d = document.createElement('button'); d.type='button'; d.className='bm-secondary'; d.textContent='Quitar'; d.style.width='auto'; d.style.marginLeft='6px';
+      d.onclick=()=>{ if(confirm('¿Quitar esta vigencia?')){ CONVENIO.splice(i,1); saveConvenio(); renderConvenio(); renderDays(); } };
+      row.appendChild(d);
+    }
+    box.appendChild(row);
+  });
+}
+let convEditIdx = -1;
+function fillConvForm(i){
+  convEditIdx = i;
+  const v = i>=0 ? CONVENIO[i] : JSON.parse(JSON.stringify(CONVENIO[CONVENIO.length-1]));
+  document.getElementById('convFormTitle').textContent = i>=0 ? 'Editar vigencia' : 'Nueva vigencia (copiada de la última)';
+  document.getElementById('cvDesde').value = i>=0 ? v.desde : '';
+  document.getElementById('cvDesde').disabled = (i===0);
+  document.getElementById('cvNota').value = i>=0 ? (v.nota||'') : '';
+  ['estibador','tarjador','capataz','winchero'].forEach(k=>document.getElementById('cvB_'+k).value=v.basico[k]);
+  const set=(id,val)=>document.getElementById(id).value=val;
+  set('cvRefri',v.refri); set('cvMovil',v.movil); set('cvCuadernas',v.cuadernas); set('cvBodega',v.bodega);
+  set('cvJsimple',v.jornadaSimple); set('cvDescCong',v.descargaCongelado); set('cvFruta',v.frutaReefer);
+  set('cvHarina',v.harina); set('cvCongelado',v.congelado); set('cvRmv',v.rmv);
+}
+document.getElementById('openConvenio').addEventListener('click', ()=>{ closeModal('settingsModal'); renderConvenio(); fillConvForm(-1); openModal('convenioModal'); });
+document.getElementById('cvSave').addEventListener('click', ()=>{
+  const g=id=>parseFloat(document.getElementById(id).value)||0;
+  const desde = document.getElementById('cvDesde').value || (convEditIdx===0 ? CONVENIO[0].desde : '');
+  if(!desde){ alert('Elige la fecha desde la que rige.'); return; }
+  const v = {
+    desde, nota: document.getElementById('cvNota').value.trim(),
+    basico:{estibador:g('cvB_estibador'),tarjador:g('cvB_tarjador'),capataz:g('cvB_capataz'),winchero:g('cvB_winchero')},
+    refri:g('cvRefri'), movil:g('cvMovil'), cuadernas:g('cvCuadernas'), bodega:g('cvBodega'),
+    jornadaSimple:g('cvJsimple'), descargaCongelado:g('cvDescCong'), frutaReefer:g('cvFruta'),
+    harina:g('cvHarina'), congelado:g('cvCongelado'), rmv:g('cvRmv')
+  };
+  if(convEditIdx>=0) CONVENIO[convEditIdx]=v;
+  else {
+    const dup = CONVENIO.findIndex(x=>x.desde===desde);
+    if(dup>=0) CONVENIO[dup]=v; else CONVENIO.push(v);
+  }
+  saveConvenio(); renderConvenio(); fillConvForm(-1); renderDays();
+});
 document.getElementById('openLoanFromPerfil').addEventListener('click', ()=>{ closeModal('settingsModal'); openModal('loanModal'); });
 
 // ---------- Préstamo: cancelar / nuevo ----------
@@ -2990,7 +3308,7 @@ document.getElementById('cfgEspecialidad').addEventListener('change', async (e)=
   renderDays();
 });
 
-['cfgBasico','cfgRefri','cfgMovil','cfgAfp','cfgP6','cfgP5','cfgP4','cfgCuotaSindical','cfgRenta','cfgIngresosAcumulados','cfgPrestamoTotal'].forEach(id=>{
+['cfgBasico','cfgRefri','cfgMovil','cfgAfp','cfgP6','cfgP5','cfgP4','cfgCuotaSindical','cfgRenta','cfgIngresosAcumulados','cfgPrestamoTotal','cfgSubsidio','cfgUitAnio'].forEach(id=>{
   document.getElementById(id).addEventListener('change', async ()=>{
     readConfigFromInputs();
     await saveConfig();
@@ -3003,6 +3321,26 @@ document.getElementById('cfgAplicarPrestamo').addEventListener('change', async (
   renderDays();
 });
 
+function licenciaUsadaAnio(y){
+  let n = 0;
+  const lunes = getMonday(new Date(y, 0, 4));
+  for(let w = new Date(lunes); w.getFullYear() <= y && n >= 0; w.setDate(w.getDate()+7)){
+    if(w.getFullYear() === y+1 && w.getMonth() > 0) break;
+    const obj = lsGet(weekKey(w)) || {};
+    weekDates(w).forEach(d=>{ if(d.getFullYear()===y && obj[isoDate(d)] && obj[isoDate(d)].licencia) n++; });
+    if(w > new Date(y+1,0,10)) break;
+  }
+  return n;
+}
+function refreshLicStatus(){
+  const el = document.getElementById('licStatus'); if(!el) return;
+  if(!CFG.dirigente){ el.textContent=''; return; }
+  const y = currentMonday.getFullYear(), n = licenciaUsadaAnio(y);
+  el.textContent = `Licencia sindical usada en ${y}: ${n} de 30 días` + (n>30 ? ' (te pasaste del límite)' : ` · te quedan ${30-n}`);
+}
+document.getElementById('cfgDirigente').addEventListener('change', async (e)=>{
+  CFG.dirigente = e.target.checked; await saveConfig(); refreshLicStatus(); renderDays();
+});
 document.getElementById('cfgAsignacionFamiliar').addEventListener('change', async ()=>{
   readConfigFromInputs();
   await saveConfig();
