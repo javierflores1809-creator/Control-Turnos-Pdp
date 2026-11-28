@@ -694,32 +694,32 @@
 
   /* Resumen principal */
   .hero.hero-split{
-    display:block; position:relative; overflow:hidden; margin-top:14px; padding:24px 22px 18px;
+    display:block; position:relative; overflow:hidden; margin-top:12px; padding:18px 20px 14px;
     background:var(--surface); border:1px solid var(--line); border-radius:28px; box-shadow:var(--shadow); color:var(--text);
   }
   .hero.hero-split::before, .hero.hero-split::after{ content:none; }
   .hero .hero-label{ color:var(--muted); font-size:.82rem; font-weight:500; letter-spacing:.01em; }
   .hero .hero-neto{
-    font-size:3.2rem; font-weight:500; line-height:1; letter-spacing:-.025em; color:var(--text);
-    margin:8px 0 18px; text-shadow:none;
+    font-size:2.6rem; font-weight:500; line-height:1; letter-spacing:-.025em; color:var(--text);
+    margin:6px 0 13px; text-shadow:none;
   }
   .hero-bar{ display:flex; height:6px; border-radius:6px; overflow:hidden; background:var(--surface-2); gap:2px; }
   .hero-bar i{ display:block; height:100%; transition:width .5s cubic-bezier(.2,.7,.2,1); }
   .hb-neto{ background:var(--good); border-radius:6px 0 0 6px; }
   .hb-desc{ background:var(--feriado); opacity:.75; border-radius:0 6px 6px 0; }
-  .hero .hero-sub{ border:none; padding:12px 0 0; gap:26px; display:flex; }
+  .hero .hero-sub{ border:none; padding:10px 0 0; gap:24px; display:flex; }
   .hero .hero-sub > div{ position:relative; padding-left:12px; }
   .hero .hero-sub > div::before{ content:''; position:absolute; left:0; top:4px; width:6px; height:6px; border-radius:50%; background:var(--muted); }
   .hero .hero-sub .hs-d::before{ background:var(--feriado); }
   .hero .hero-sub span{ color:var(--muted); font-size:.74rem; }
-  .hero .hero-sub b{ color:var(--text); font-size:1rem; font-weight:600; }
-  .hero .hero-jornadas{ color:var(--muted); font-size:.8rem; margin-top:12px; }
+  .hero .hero-sub b{ color:var(--text); font-size:.95rem; font-weight:600; }
+  .hero .hero-jornadas{ color:var(--muted); font-size:.78rem; margin-top:8px; }
 
   .hero .hero-month{
     display:flex; flex-direction:row; flex-wrap:wrap; gap:0; align-items:flex-start;
-    margin-top:18px; padding:16px 0 0; border-left:none; border-top:1px solid var(--line);
+    margin-top:12px; padding:12px 0 0; border-left:none; border-top:1px solid var(--line);
   }
-  .hero .hero-month .hero-label{ flex:0 0 100%; margin-bottom:12px; }
+  .hero .hero-month .hero-label{ flex:0 0 100%; margin-bottom:8px; }
   .hero .hero-month .mini-badge{
     position:relative; display:flex; flex-direction:column; align-items:flex-start; gap:3px; flex:1 1 0; min-width:0;
     background:none; border:none; border-radius:0; padding:0 10px; min-height:0; color:var(--text); text-align:left; overflow:visible;
@@ -727,7 +727,7 @@
   .hero .hero-month .mini-badge:first-of-type, .hero .hero-month .hero-label + .mini-badge{ padding-left:0; }
   .hero .hero-month .mini-badge + .mini-badge{ border-left:1px solid var(--line); padding-left:14px; }
   .hero .mini-badge .mb-label{ color:var(--muted); font-size:.72rem; font-weight:500; }
-  .hero .mini-badge .mb-val{ color:var(--text); font-size:1.12rem; font-weight:600; letter-spacing:-.01em; white-space:nowrap; }
+  .hero .mini-badge .mb-val{ color:var(--text); font-size:1.02rem; font-weight:600; letter-spacing:-.01em; white-space:nowrap; }
   .hero #netoMesVal{ color:var(--good); }
   #monthBadgeBtn::before{ content:''; position:absolute; left:0; right:10px; bottom:-8px; height:3px; border-radius:3px; background:var(--surface-2); }
   #monthBadgeBtn::after{ content:''; position:absolute; left:0; bottom:-8px; height:3px; width:calc(var(--pct,0%) * .85); max-width:calc(100% - 10px); border-radius:3px; background:var(--accent2); transition:width .5s ease; }
@@ -870,6 +870,106 @@
   .adm-btn{ border:none; border-radius:999px; padding:7px 13px; font-size:.76rem; font-weight:700; cursor:pointer; background:var(--accent2); color:var(--bg); }
   .adm-btn.danger{ background:none; color:var(--muted); border:1px solid var(--line); padding:5px 10px; }
   @media (max-width:360px){ .adm-row{ grid-template-columns:54px 1fr; } .adm-actions{ grid-column:1 / -1; flex-direction:row; justify-content:flex-end; } }
+
+  /* =====================================================================
+     v5 · Ventanas (boleta, paso a paso, perfil, mes, préstamo, feriados…)
+     ===================================================================== */
+  .modal-panel{ max-height:90vh; border-radius:30px 30px 0 0; box-shadow:0 -24px 60px -24px rgba(0,0,0,.55); }
+  .modal-panel::before{ content:''; flex:0 0 auto; width:42px; height:4px; border-radius:4px; background:var(--line); margin:10px auto 0; }
+  .modal-head{ border-bottom:none; padding:10px 22px 6px; }
+  .modal-head span{ font-size:1.5rem; font-weight:500; letter-spacing:-.01em; }
+  .modal-body{ padding:6px 18px 32px; }
+  .bm-intro{ font-size:.88rem; line-height:1.5; color:var(--muted); margin:0 0 18px; }
+
+  /* Campos */
+  .bm-field{ margin-bottom:18px; }
+  .bm-field label, .field label{ font-size:.82rem; font-weight:700; color:var(--text); letter-spacing:.005em; }
+  .field label{ margin-bottom:2px; }
+  .bm-hint{ font-size:.78rem; line-height:1.4; color:var(--muted); margin:2px 0 8px; }
+  .bm-field input, .bm-field select, .field input, .field select, .pf-sec input[type=number], .pf-sec input[type=text], .pf-sec select, .pf-newloan input, .modal-body input[type=date], .modal-body input[type=text], .modal-body input[type=number]{
+    background:var(--surface); color:var(--text); border:1px solid var(--line); border-radius:14px;
+    min-height:48px; padding:0 14px; font-size:1rem; width:100%; box-shadow:none; outline:none;
+    transition:border-color .15s, box-shadow .15s;
+  }
+  .bm-field input:focus, .bm-field select:focus, .field input:focus, .field select:focus, .modal-body input:focus, .modal-body select:focus{
+    border-color:var(--accent2); box-shadow:0 0 0 4px var(--accent2-dim);
+  }
+  .bm-field input::placeholder, .field input::placeholder{ color:var(--muted); opacity:.7; }
+  .field-row{ gap:10px; }
+
+  /* Botones */
+  .bm-secondary{
+    width:100%; min-height:48px; padding:0 18px; border-radius:14px; background:var(--surface); color:var(--text);
+    border:1px solid var(--line); font-size:.9rem; font-weight:600; cursor:pointer; transition:background .15s, border-color .15s;
+  }
+  .bm-secondary:active{ background:var(--surface-2); }
+  #loanNewBtn, #ferAddBtn, #cvSave{ background:var(--accent2); border-color:var(--accent2); color:#fff; }
+  :root:not([data-theme="light"]) #loanNewBtn, :root:not([data-theme="light"]) #ferAddBtn, :root:not([data-theme="light"]) #cvSave{ color:#06222A; }
+  #loanCancelBtn{ color:var(--feriado); }
+
+  /* Mi perfil */
+  .pf-sec{ border:1px solid var(--line); border-radius:24px; padding:18px 18px 16px; margin-bottom:12px; background:var(--surface); box-shadow:var(--shadow); }
+  .pf-sec h3{ font-family:var(--serif) !important; font-size:1.2rem; font-weight:500; letter-spacing:-.005em; margin:0 0 12px; }
+  .pf-hint{ font-size:.8rem; line-height:1.45; color:var(--muted); margin:0 0 10px; }
+  .pf-status{ background:var(--surface-2); border-radius:14px; padding:11px 14px; font-size:.84rem; margin:6px 0 10px; color:var(--text); }
+  .pf-status:empty{ display:none; }
+  .pf-newloan{ margin-top:16px; padding-top:14px; border-top:1px solid var(--line); }
+  .pf-switch{ display:flex; flex-direction:row-reverse; justify-content:space-between; align-items:center; gap:16px; min-height:48px; font-size:.95rem; margin-bottom:8px; }
+  .pf-switch input{
+    -webkit-appearance:none; appearance:none; width:50px; height:30px; flex:0 0 50px; border-radius:30px; position:relative;
+    background:var(--surface-3); border:none; cursor:pointer; transition:background .2s; margin:0; min-height:0; padding:0;
+  }
+  .pf-switch input::after{ content:''; position:absolute; top:3px; left:3px; width:24px; height:24px; border-radius:50%; background:#fff; box-shadow:0 2px 5px rgba(0,0,0,.28); transition:transform .2s; }
+  .pf-switch input:checked{ background:var(--accent2); }
+  .pf-switch input:checked::after{ transform:translateX(20px); }
+  .pf-adv{ border:1px solid var(--line); border-radius:24px; padding:0 18px; background:var(--surface); box-shadow:var(--shadow); }
+  .pf-adv summary{ min-height:56px; font-size:.92rem; font-weight:600; color:var(--text); list-style:none; justify-content:space-between; }
+  .pf-adv summary::-webkit-details-marker{ display:none; }
+  .pf-adv summary::after{ content:''; width:8px; height:8px; border-right:2px solid var(--muted); border-bottom:2px solid var(--muted); transform:rotate(45deg) translateY(-2px); transition:transform .2s; }
+  .pf-adv[open] summary::after{ transform:rotate(-135deg) translateY(-2px); }
+  .pf-adv[open]{ padding-bottom:16px; }
+  .pf-adv .field{ margin-bottom:12px; }
+
+  /* Paso a paso */
+  #summaryDetail{ padding:0; }
+  .sd-section-label{
+    font-family:var(--serif) !important; font-size:1.15rem; font-weight:500; color:var(--text); letter-spacing:-.005em;
+    margin:26px 0 8px; padding-bottom:6px; border-bottom:1px solid var(--line);
+  }
+  .sd-section-label:first-child{ margin-top:6px; }
+  .sd-row{ font-size:.86rem; padding:9px 2px; color:var(--muted); border-bottom:1px solid var(--line); gap:16px; align-items:baseline; }
+  .sd-row .val{ color:var(--text); font-weight:600; white-space:nowrap; }
+  .sd-row.total-row{
+    background:var(--surface-2); border:none; border-radius:14px; padding:12px 14px; margin:8px 0 2px;
+    color:var(--text); font-weight:700; font-size:.9rem;
+  }
+  .sd-row.neto-row{
+    background:var(--good-dim); border:none; border-radius:18px; padding:16px 16px; margin-top:12px; color:var(--good); font-size:1rem; font-weight:700; align-items:center;
+  }
+  .sd-row.neto-row .val{ font-family:var(--serif) !important; font-size:1.7rem; font-weight:500; color:var(--good); }
+
+  /* Resultado y cabeceras de cobro */
+  .bm-result{ border-radius:20px; padding:16px 18px; background:var(--good-dim); }
+  .bm-result b{ font-family:var(--serif) !important; font-size:1.8rem; font-weight:500; }
+  .bm-cta{ border-radius:20px; border:1px solid var(--line); background:var(--surface); }
+
+  /* Mes y préstamo */
+  .mini-tracker{ background:var(--surface); border:1px solid var(--line); border-radius:20px; padding:16px 18px; margin-bottom:14px; box-shadow:var(--shadow); }
+  .mini-tracker-label{ font-size:.92rem; }
+  .mini-tracker-bar{ height:8px; border-radius:8px; background:var(--surface-2); }
+  .mini-tracker-fill{ border-radius:8px; background:var(--accent2); }
+  .mini-tracker-pct{ font-size:.8rem; font-weight:600; }
+  .mini-tracker.warn .mini-tracker-fill{ background:var(--pegada); } .mini-tracker.over .mini-tracker-fill{ background:var(--good); }
+  .month-details{ border-top:none; margin-top:14px; padding-top:0; }
+  .month-details summary{ font-family:var(--serif) !important; font-size:1.05rem; font-weight:500; color:var(--text); }
+  .month-day-row{ padding:12px 2px; font-size:.88rem; }
+  .info-box{ background:var(--surface); border:1px solid var(--line); border-radius:20px; padding:16px 18px; font-size:.84rem; line-height:1.6; }
+  .legend span{ font-size:.78rem; }
+
+  /* Feriados */
+  .fer-row{ padding:13px 2px; font-size:.94rem; }
+  .fer-name{ font-size:.8rem; }
+  .fer-del{ border-radius:50%; }
 </style>
 </head>
 <body>
@@ -1049,6 +1149,11 @@
           <label for="comedorSemanaInput">Comedor</label>
           <div class="bm-hint">Lo que te descontaron por comida extra</div>
           <input type="number" id="comedorSemanaInput" step="0.01" inputmode="decimal" placeholder="0.00">
+        </div>
+        <div class="bm-field">
+          <label for="prestamoSemanaInput">Descuento de préstamo de esta semana</label>
+          <div class="bm-hint">Escríbelo si tu boleta descontó distinto (por ejemplo, con descanso médico). Vacío = el sistema lo calcula</div>
+          <input type="number" id="prestamoSemanaInput" step="0.01" inputmode="decimal" placeholder="Automático">
         </div>
         <div class="bm-field">
           <label for="bonoSemanaInput">Bono extraordinario (ingreso)</label>
@@ -1762,6 +1867,63 @@ function loanAppliesTo(mondayISO){
   const inR = p => (!p.desde || mondayISO >= p.desde) && (!p.hasta || mondayISO <= p.hasta);
   return (CFG.prestamosPrevios||[]).some(inR) || inR({desde:CFG.prestamoDesde, hasta:CFG.prestamoHasta});
 }
+// Descuento de préstamo escrito a mano para una semana (p. ej. cuando hubo
+// descanso médico y la boleta igual descontó). null = usar el cálculo.
+function getWeekPrestamoOverride(weekDataObj){
+  const obj = weekDataObj !== undefined ? weekDataObj : weekData;
+  const v = obj && obj._prestamo;
+  return (typeof v === 'number' && isFinite(v) && v >= 0) ? v : null;
+}
+// Descuento de una semana guardada: el escrito a mano o la escala por jornadas.
+function storedWeekLoan(data){
+  const ov = getWeekPrestamoOverride(data);
+  return ov !== null ? ov : loanScale(storedWeekDias(data));
+}
+// Escala de descuento semanal según jornadas.
+function loanScale(dias){
+  if(dias>=6) return CFG.p6; if(dias===5) return CFG.p5; if(dias===4) return CFG.p4; return 0;
+}
+// Periodo de préstamo al que pertenece una semana ({desde,hasta,total}).
+function loanPeriodFor(mondayISO){
+  const inR = p => (!p.desde || mondayISO >= p.desde) && (!p.hasta || mondayISO <= p.hasta);
+  const prev = (CFG.prestamosPrevios||[]).find(inR);
+  if(prev) return prev;
+  const cur = {desde:CFG.prestamoDesde, hasta:CFG.prestamoHasta, total:CFG.prestamoTotal||0};
+  return inR(cur) ? cur : null;
+}
+// Jornadas de una semana guardada (mismo criterio que usa el descuento).
+function storedWeekDias(data){
+  let n = 0;
+  Object.keys(data||{}).forEach(k=>{
+    const dd = data[k];
+    if(dd && dd.turnos){ const {roles} = getTurnoRoles(dd); TURNOS.forEach(t=>{ if(roles[t.key]) n++; }); }
+    if(dd && (dd.capacitacion || dd.descansoMedico)) n += (dd.capacitacion?1:0) + (dd.descansoMedico?1:0);
+  });
+  return n;
+}
+// Descuento del préstamo de UNA semana. Cuando el total del préstamo se
+// completa, el descuento se pausa solo (y la última cuota se recorta al saldo)
+// hasta que se registre un préstamo nuevo.
+function loanDeductionForWeek(mondayISO, dias, weekDataObj){
+  const ovSem = getWeekPrestamoOverride(weekDataObj);
+  if(ovSem !== null) return ovSem;
+  if(!loanAppliesTo(mondayISO)) return 0;
+  const scale = loanScale(dias);
+  if(scale <= 0) return 0;
+  const per = loanPeriodFor(mondayISO);
+  if(!per || !(per.total > 0)) return scale;
+  let acum = 0;
+  getAllWeekKeys().forEach(wk=>{
+    const iso = wk.replace(userStorageKey('semana-'), '');
+    if(iso >= mondayISO) return;
+    if((per.desde && iso < per.desde) || (per.hasta && iso > per.hasta)) return;
+    const d2 = lsGet(wk)||{};
+    const sc = storedWeekLoan(d2);
+    if(sc > 0){ acum += (getWeekPrestamoOverride(d2) !== null) ? sc : Math.min(sc, Math.max(0, per.total - acum)); }
+  });
+  const quedan = per.total - acum;
+  return quedan <= 0 ? 0 : Math.min(scale, quedan);
+}
 function loanInCurrentPeriod(mondayISO){
   return (!CFG.prestamoDesde || mondayISO >= CFG.prestamoDesde) && (!CFG.prestamoHasta || mondayISO <= CFG.prestamoHasta);
 }
@@ -2191,19 +2353,10 @@ function countLoanAccumulated(){
     const data = lsGet(wk) || {};
     const mondayISO = wk.replace(userStorageKey('semana-'), '');
     if(!loanInCurrentPeriod(mondayISO)) return;
-    let totalJornadasSemana = 0;
-    Object.keys(data).forEach(dayKey=>{
-      const dd = data[dayKey];
-      if(dd && dd.turnos){
-        const {roles} = getTurnoRoles(dd);
-        TURNOS.forEach(t=>{ if(roles[t.key]) totalJornadasSemana++; });
-      }
-      if(dd && (dd.capacitacion || dd.descansoMedico)) totalJornadasSemana += (dd.capacitacion?1:0) + (dd.descansoMedico?1:0);
-    });
-    let prestamoSemana = 0;
-    if(totalJornadasSemana>=6) prestamoSemana = CFG.p6;
-    else if(totalJornadasSemana===5) prestamoSemana = CFG.p5;
-    else if(totalJornadasSemana===4) prestamoSemana = CFG.p4;
+    const totalJornadasSemana = storedWeekDias(data);
+    const ovSem = getWeekPrestamoOverride(data);
+    let prestamoSemana = ovSem !== null ? ovSem : loanScale(totalJornadasSemana);
+    if(ovSem === null && prestamoSemana>0 && CFG.prestamoTotal>0) prestamoSemana = Math.min(prestamoSemana, Math.max(0, CFG.prestamoTotal - acumulado));
     if(prestamoSemana>0){
       acumulado += prestamoSemana;
       semanas.push({mondayISO, totalJornadasSemana, prestamoSemana});
@@ -2230,9 +2383,10 @@ function renderLoanTracker(){
   else if(total>0 && pct >= 80) statusClass = 'warn';
 
   const cancelado = !!CFG.prestamoHasta;
+  const completo = !cancelado && total>0 && acumulado >= total - 0.005;
   if(cancelado) statusClass = 'ok';
   badge.className = 'mini-badge ' + statusClass;
-  document.getElementById('loanBadgeVal').textContent = cancelado ? 'Cancelado ✓' : total>0 ? `${Math.round(acumulado).toLocaleString('en-US')} / ${Math.round(total).toLocaleString('en-US')}` : fmtMoney(acumulado);
+  document.getElementById('loanBadgeVal').textContent = cancelado ? 'Cancelado ✓' : completo ? 'Pagado ✓' : total>0 ? `${Math.round(acumulado).toLocaleString('en-US')} / ${Math.round(total).toLocaleString('en-US')}` : fmtMoney(acumulado);
   document.getElementById('loanTrackerBarFill').style.width = pct + '%';
   document.getElementById('loanTrackerPct').textContent = total>0 ? `${fmtMoney(acumulado)} / ${fmtMoney(total)}` : `${fmtMoney(acumulado)} descontado`;
 
@@ -2242,7 +2396,7 @@ function renderLoanTracker(){
   } else if(total<=0){
     noteEl.textContent = 'Escribe el monto total de tu préstamo en Mi perfil para ver cuánto te falta.';
   } else if(acumulado >= total){
-    noteEl.textContent = `✓ Préstamo cubierto (${Math.round(pct)}%)`;
+    noteEl.textContent = '✓ Préstamo pagado por completo. El descuento está en pausa y se reanuda cuando registres un préstamo nuevo en Mi perfil.';
   } else {
     noteEl.textContent = `${Math.round(pct)}% pagado · faltan ${fmtMoney(total-acumulado)}`;
   }
@@ -2472,9 +2626,7 @@ function computeWeekSummary(monday, weekDataObj){
   const afp = baseAFP*(CFG.afpPct/100);
   let prestamo = 0;
   const diasPrestamo = totalJornadas + diasSubs;
-  if(loanAppliesTo(isoDate(monday))){
-    if(diasPrestamo>=6) prestamo=CFG.p6; else if(diasPrestamo===5) prestamo=CFG.p5; else if(diasPrestamo===4) prestamo=CFG.p4;
-  }
+  prestamo = loanDeductionForWeek(isoDate(monday), diasPrestamo, weekDataObj);
   const jornalBasicoNormalSemana = basicoParaFecha(isoDate(monday))*6*1.5;
   const rentaOv = getWeekRentaOverride(weekDataObj);
   const renta = rentaOv !== null ? rentaOv : (CFG.rentaAuto ? (usaRentaV2(monday) ? calcularRentaV2(monday, weekDataObj).semanal : calcularRenta5taSemanal(jornalCompleto, CFG.ingresosAcumuladosAnio, getISOWeekNumber(monday), jornalBasicoNormalSemana).semanal) : CFG.renta);
@@ -2990,12 +3142,7 @@ function renderSummary(){
   document.getElementById('rAFPLabel').textContent = afpLabels[CFG.sistemaPension] || 'AFP/ONP';
   let prestamo = 0;
   const diasPrestamo = totalJornadas + diasSubs;
-  if(loanAppliesTo(isoDate(currentMonday))){
-    if(diasPrestamo>=6) prestamo = CFG.p6;
-    else if(diasPrestamo===5) prestamo = CFG.p5;
-    else if(diasPrestamo===4) prestamo = CFG.p4;
-    else prestamo = 0;
-  }
+  prestamo = loanDeductionForWeek(isoDate(currentMonday), diasPrestamo, weekData);
   let rentaCalculada, tasaMarginalInfo = null;
   const rentaOverride = getWeekRentaOverride(weekData);
   if(rentaOverride !== null){
@@ -3059,6 +3206,10 @@ function renderSummary(){
   document.getElementById('rCAP').textContent = fmtMoney(CAP);
   document.getElementById('rBONO').textContent = fmtMoney(bonoSem);
   document.getElementById('rowBONO').style.display = bonoSem > 0 ? '' : 'none';
+  const prInput = document.getElementById('prestamoSemanaInput');
+  const prOv = getWeekPrestamoOverride(weekData);
+  if(document.activeElement !== prInput) prInput.value = prOv !== null ? prOv : '';
+  prInput.placeholder = 'Auto: ' + prestamo.toFixed(2);
   const bonoInput = document.getElementById('bonoSemanaInput');
   if(document.activeElement !== bonoInput) bonoInput.value = bonoSem || '';
   document.getElementById('rSUBS').textContent = fmtMoney(SUBS);
@@ -3144,6 +3295,15 @@ document.getElementById('comedorSemanaInput').addEventListener('change', async (
   setCurrentWeekComedor(parseFloat(e.target.value)||0);
   await saveWeek();
   renderSummary();
+});
+
+document.getElementById('prestamoSemanaInput').addEventListener('change', async (e)=>{
+  if(isCurrentWeekLocked()){ const o = getWeekPrestamoOverride(); e.target.value = o!==null ? o : ''; return; }
+  const raw = e.target.value.trim();
+  if(raw === '') delete weekData._prestamo; else weekData._prestamo = Math.max(0, parseFloat(raw)||0);
+  await saveWeek();
+  renderSummary();
+  renderLoanTracker();
 });
 
 document.getElementById('bonoSemanaInput').addEventListener('change', async (e)=>{
@@ -3470,7 +3630,7 @@ document.getElementById('cuotaWeeksList').addEventListener('change', async (e)=>
   renderSummary();
 });
 
-['comedorSemanaInput','bonoSemanaInput','rentaSemanaInput'].forEach(id=>{
+['comedorSemanaInput','prestamoSemanaInput','bonoSemanaInput','rentaSemanaInput'].forEach(id=>{
   document.getElementById(id).addEventListener('input', (e)=>{
     e.target.dispatchEvent(new Event('change'));
   });
@@ -3546,6 +3706,7 @@ function refreshLoanPerfil(){
   const cancel = document.getElementById('loanCancelBtn');
   if(!CFG.aplicarPrestamo){ st.textContent = 'Sin préstamo activo.'; cancel.style.display='none'; return; }
   if(CFG.prestamoHasta){ st.textContent = `Préstamo cancelado. Último descuento: semana del ${CFG.prestamoHasta}.`; cancel.style.display='none'; }
+  else if(CFG.prestamoTotal>0 && countLoanAccumulated().acumulado >= CFG.prestamoTotal - 0.005){ st.textContent = 'Préstamo pagado por completo. El descuento está en pausa hasta que registres uno nuevo.'; cancel.style.display='none'; }
   else { st.textContent = CFG.prestamoDesde ? `Préstamo activo desde la semana del ${CFG.prestamoDesde}.` : 'Préstamo activo.'; cancel.style.display='block'; }
 }
 async function afterLoanChange(){
