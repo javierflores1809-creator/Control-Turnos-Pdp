@@ -1489,7 +1489,7 @@
       <div class="modal-head"><span>Cómo se calcula</span><button class="modal-close" data-close="infoModal">✕</button></div>
       <div class="modal-body">
         <div class="info-box" style="margin:0;">
-          Cada turno normal paga el jornal básico + 50% de colaterales (dominical 16.67% + gratificación 16.67% + 9% extra sobre la gratificación + CTS 8.33% + vacaciones 8.33%) = jornal completo. Si marcas <b>2 turnos consecutivos el mismo día</b> ("pegada": Amanecida→Día o Día→Tarde), el 2do se paga como horas extra (2h al 25% + 6h al 35%). Si el día es <b>feriado</b> se aplica el 100% de recargo al primer turno. Si trabajas <b>de lunes a sábado sin descanso</b>, el domingo también se paga con 100% de recargo. El descuento de AFP/ONP se calcula sobre jornada básica + dominical + vacaciones (excluye gratificación, CTS, refrigerio/movilidad), verificado con boletas reales. En operativas a destajo (harina/pescado congelado) se paga <b>el mayor entre el jornal o el tonelaje</b>, según tu convenio.
+          Cada turno normal paga el jornal básico + 50% de colaterales (dominical 16.67% + gratificación 16.67% + 9% extra sobre la gratificación + CTS 8.33% + vacaciones 8.33%) = jornal completo. Si marcas <b>2 turnos consecutivos el mismo día</b> ("pegada": Amanecida→Día o Día→Tarde), el 2do se paga como horas extra (2h al 25% + 6h al 35%). Si el día es <b>feriado</b> se aplica el 100% de recargo al primer turno. Si trabajas <b>de lunes a sábado sin descanso</b>, el domingo también se paga con 100% de recargo (y si haces pegada ese domingo, el 2do turno paga lo mayor entre la hora extra y el doble jornal). El descuento de AFP/ONP se calcula sobre jornada básica + dominical + vacaciones (excluye gratificación, CTS, refrigerio/movilidad), verificado con boletas reales. En operativas a destajo (harina/pescado congelado) se paga <b>el mayor entre el jornal o el tonelaje</b>, según tu convenio.
           <div class="legend">
             <span><i class="dot" style="background:var(--feriado);"></i> Feriado</span>
             <span><i class="dot" style="background:var(--pegada);"></i> Pegada (2do turno = HE)</span>
@@ -2799,7 +2799,12 @@ function computeDay(dateISO, dayData, aplicaRM, domingoRecargo, weekRolesForDay)
       }
     } else {
       const valorHora = jornalEf/8;
-      heGross += (2*valorHora*1.25) + (6*valorHora*1.35);
+      let he = (2*valorHora*1.25) + (6*valorHora*1.35);
+      // Domingo con descanso trabajado (lunes a sábado completos): el 2do turno
+      // de una pegada paga lo mayor entre la hora extra y el doble jornal,
+      // para no cobrar menos que con turnos separados.
+      if(aplicarRecargoDomingo) he = Math.max(he, jornalEf*2);
+      heGross += he;
       jornadasHE++;
     }
   });
