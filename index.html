@@ -970,6 +970,17 @@
   .fer-row{ padding:13px 2px; font-size:.94rem; }
   .fer-name{ font-size:.8rem; }
   .fer-del{ border-radius:50%; }
+  /* Aviso de diferencia */
+  .diff-box{ border-radius:18px; padding:14px 16px; margin-top:10px; font-size:.92rem; line-height:1.45; border:1px solid var(--line); background:var(--surface); }
+  .diff-box b{ font-family:var(--serif) !important; font-size:1.15rem; font-weight:500; }
+  .diff-box.ok{ border-color:rgba(46,196,160,.5); background:rgba(46,196,160,.10); }
+  .diff-box.warn{ border-color:rgba(226,91,110,.5); background:rgba(226,91,110,.10); }
+  .diff-box ul{ margin:8px 0 0; padding-left:18px; }
+  /* Recordatorio de respaldo */
+  .bk-banner{ display:flex; align-items:center; gap:12px; margin:10px 0; padding:12px 14px; border-radius:18px; border:1px solid rgba(46,196,160,.45); background:rgba(46,196,160,.10); font-size:.88rem; line-height:1.35; }
+  .bk-banner span{ flex:1; }
+  .bk-banner button{ border:0; border-radius:12px; padding:9px 12px; font-weight:700; font-size:.82rem; cursor:pointer; background:var(--accent2); color:#06201b; }
+  .bk-banner button.bk-x{ background:transparent; color:var(--muted); padding:6px 8px; font-size:1rem; }
 </style>
 </head>
 <body>
@@ -1083,16 +1094,7 @@
     </button>
     </div>
   </section>
-  <div class="action-row">
-    <button type="button" class="act-btn" id="boletaCta">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h12v17l-3-2-3 2-3-2-3 2z"/><path d="M9 8.5h6M9 12h6"/></svg>
-      <span>Mi boleta</span>
-    </button>
-    <button type="button" class="act-btn" id="calcBtn">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3.5" width="14" height="17" rx="2.5"/><path d="M8.5 8h7M8.5 12h2M13.5 12h2M8.5 16h2M13.5 16h2"/></svg>
-      <span>Paso a paso</span>
-    </button>
-  </div>
+
 
 
   
@@ -1175,6 +1177,12 @@
           </details>
         </div>
         <div class="bm-result"><span>Neto estimado con estos datos</span><b class="money" id="boletaNetoEcho">S/0.00</b></div>
+        <div class="bm-field" style="margin-top:14px;">
+          <label for="netoRealInput">Neto que te pagaron (opcional)</label>
+          <div class="bm-hint">Escribe el "neto a pagar" de tu boleta y te aviso si difiere del cálculo</div>
+          <input type="number" id="netoRealInput" step="0.01" inputmode="decimal" placeholder="Ej. 717.38">
+        </div>
+        <div class="diff-box" id="netoDiffBox" style="display:none;"></div>
         <button type="button" class="bm-secondary" id="openCompareFromBoleta">Comparar con el PDF de mi boleta (opcional)</button>
       </div>
     </div>
@@ -1402,6 +1410,14 @@
             </div>
             <input type="hidden" id="cfgRefri"><input type="hidden" id="cfgMovil">
           </details>
+          <section class="pf-sec" style="margin-top:12px;">
+            <h3>Respaldo de tus datos</h3>
+            <div class="pf-hint" style="margin-bottom:10px;">Guarda un archivo con tus jornadas, préstamos y ajustes. Si cambias de celular, impórtalo y todo vuelve.</div>
+            <button type="button" class="bm-secondary" id="bkExport">Descargar respaldo</button>
+            <button type="button" class="bm-secondary" id="bkImport" style="margin-top:8px;">Restaurar desde un respaldo</button>
+            <input type="file" id="bkFile" accept="application/json,.json" style="display:none;">
+            <div class="pf-hint" id="bkMsg" style="margin-top:8px;"></div>
+          </section>
         </div>
       </div>
     </div>
@@ -1513,6 +1529,8 @@
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18.5" cy="12" r="1.6"/></svg><span>Más</span>
     </button>
     <div class="corner-menu" id="cornerMenu">
+      <button type="button" id="calcBtn" data-open="calcModal">Paso a paso</button>
+      <button type="button" id="shareWeekBtn">Compartir mi semana</button>
       <button data-open="feriadosModal">Feriados</button>
       <button data-open="infoModal">Cómo se calcula</button>
       <button data-open="compareModal">Comparar con PDF de boleta</button>
@@ -3184,6 +3202,25 @@ function renderSummary(){
   rentaInput.placeholder = 'Auto: ' + rentaCalculada.toFixed(2);
   document.getElementById('rComedor').textContent = '-' + fmtMoney(comedorSemana);
   document.getElementById('boletaNetoEcho').textContent = fmtMoney(neto);
+  (function(){
+    const inp = document.getElementById('netoRealInput'), box = document.getElementById('netoDiffBox');
+    const real = (typeof weekData._netoReal === 'number') ? weekData._netoReal : null;
+    if(document.activeElement !== inp) inp.value = real !== null ? real : '';
+    if(real === null){ box.style.display='none'; return; }
+    const d = Math.round((real - neto)*100)/100;
+    box.style.display='';
+    if(Math.abs(d) <= 1){
+      box.className='diff-box ok';
+      box.innerHTML = '<b>Coincide</b><br>Tu boleta y el cálculo difieren solo '+fmtMoney(Math.abs(d))+'.';
+    } else {
+      box.className='diff-box warn';
+      box.innerHTML = '<b>'+(d>0?'Te pagaron ':'Te pagaron ')+fmtMoney(Math.abs(d))+(d>0?' más':' menos')+' que el cálculo</b>'
+        +'<ul><li>Revisa si te descontaron comedor o un préstamo distinto (campos de arriba).</li>'
+        +'<li>Mira si te cobraron cuota sindical esta semana.</li>'
+        +'<li>Confirma la renta de 5ta y si hubo algún bono.</li>'
+        +'<li>Si todo coincide y la diferencia sigue, puede ser un error de la empresa: pide que lo revisen.</li></ul>';
+    }
+  })();
 
   document.getElementById('rJornadasNormales').textContent = jornadasNormales;
   document.getElementById('rJornadasHE').textContent = jornadasHE;
@@ -3635,8 +3672,129 @@ document.getElementById('cuotaWeeksList').addEventListener('change', async (e)=>
     e.target.dispatchEvent(new Event('change'));
   });
 });
+document.getElementById('netoRealInput').addEventListener('input', async (e)=>{
+  const raw = e.target.value.trim();
+  if(raw === '') delete weekData._netoReal; else weekData._netoReal = Math.max(0, parseFloat(raw)||0);
+  await saveWeek();
+  renderSummary();
+});
+
+// ── Respaldo de datos ──
+(function(){
+  const msg = t=>{ const m=document.getElementById('bkMsg'); if(m) m.textContent=t; };
+  document.getElementById('bkExport').addEventListener('click', ()=>{ const n=hacerRespaldo(); msg('Respaldo descargado ('+n+' registros).'); });
+  document.getElementById('bkImport').addEventListener('click', ()=>document.getElementById('bkFile').click());
+  document.getElementById('bkFile').addEventListener('change', async (e)=>{
+    const f = e.target.files[0]; e.target.value=''; if(!f) return;
+    try{
+      const j = JSON.parse(await f.text());
+      if(!j || j.app!=='control-turnos' || !j.datos) throw new Error('formato');
+      const keys = Object.keys(j.datos);
+      if(!confirm('Se restaurarán '+keys.length+' registros y reemplazarán los de este celular que tengan el mismo nombre. ¿Continuar?')) return;
+      keys.forEach(k=>{ try{ localStorage.setItem(userStorageKey(k), j.datos[k]); }catch(_){} });
+      msg('Respaldo restaurado. Recargando…');
+      setTimeout(()=>location.reload(), 700);
+    }catch(err){
+      msg('Ese archivo no es un respaldo válido de esta app.');
+    }
+  });
+})();
 document.getElementById('calcBtn').addEventListener('click', ()=>openModal('calcModal'));
-document.getElementById('boletaCta').addEventListener('click', ()=>{ renderCuotaWeeks(); openModal('boletaModal'); });
+
+// ── Respaldo: recordatorio semanal ──
+function hacerRespaldo(){
+  const pre = userStorageKey('');
+  const datos = {};
+  for(let i=0;i<localStorage.length;i++){
+    const k = localStorage.key(i);
+    if(k && k.startsWith(pre)) datos[k.slice(pre.length)] = localStorage.getItem(k);
+  }
+  const blob = new Blob([JSON.stringify({app:'control-turnos', version:1, fecha:new Date().toISOString(), datos}, null, 1)], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'respaldo-turnos-'+isoDate(new Date())+'.json';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 2000);
+  try{ localStorage.setItem(userStorageKey('turnos-last-backup'), String(Date.now())); }catch(e){}
+  return Object.keys(datos).length;
+}
+function checkBackupReminder(){
+  try{
+    const old = document.getElementById('bkBanner'); if(old) old.remove();
+    if(!getAllWeekKeys().length) return;
+    const k = userStorageKey('turnos-last-backup');
+    let last = parseInt(localStorage.getItem(k)||'0',10);
+    if(!last){ localStorage.setItem(k, String(Date.now())); return; }
+    const dias = Math.floor((Date.now()-last)/86400000);
+    if(dias < 7) return;
+    const b = document.createElement('div'); b.className='bk-banner'; b.id='bkBanner';
+    b.innerHTML = `<span>Hace ${dias} días que no guardas un respaldo de tus datos.</span><button type="button" id="bkNow">Descargar</button><button type="button" class="bk-x" id="bkLater" aria-label="Recordar mañana">✕</button>`;
+    const nav = document.querySelector('.week-nav-pro');
+    nav.parentNode.insertBefore(b, nav);
+    document.getElementById('bkNow').addEventListener('click', ()=>{ hacerRespaldo(); b.remove(); });
+    document.getElementById('bkLater').addEventListener('click', ()=>{
+      try{ localStorage.setItem(k, String(Date.now()-6*86400000)); }catch(e){}
+      b.remove();
+    });
+  }catch(e){}
+}
+
+// ── Compartir mi semana (imagen para WhatsApp) ──
+async function compartirSemana(){
+  const txt = id=>(document.getElementById(id)||{}).textContent||'';
+  const nombre = txt('userNameDisplay').replace('👑','').trim();
+  const neto = txt('headerNeto'), bruto = txt('totalBruto'), desc = txt('headerDescuentos');
+  const jor = txt('jornadasQuickView'), sem = txt('weekBadge'), rango = txt('weekRangeLabel');
+  const dias = [...document.querySelectorAll('.day-chip')].map(c=>({
+    l:c.querySelector('.dc-label').textContent, n:c.querySelector('.dc-date').textContent, a:c.querySelector('.dc-amount').textContent
+  }));
+  await (document.fonts && document.fonts.ready);
+  const W=1080, H=1150, c=document.createElement('canvas'); c.width=W; c.height=H;
+  const g=c.getContext('2d');
+  const SERIF='Fraunces, Georgia, "Times New Roman", serif', SANS='Manrope, "Segoe UI", Helvetica, Arial, sans-serif';
+  const bg=g.createLinearGradient(0,0,0,H); bg.addColorStop(0,'#0f1a24'); bg.addColorStop(1,'#080d14');
+  g.fillStyle=bg; g.fillRect(0,0,W,H);
+  const card=(x,y,w,h,r)=>{ g.beginPath(); g.roundRect(x,y,w,h,r); };
+  g.fillStyle='rgba(255,255,255,.05)'; card(60,60,960,1030,48); g.fill();
+  g.strokeStyle='rgba(255,255,255,.10)'; g.lineWidth=2; g.stroke();
+  g.textBaseline='alphabetic';
+  g.fillStyle='#e8e2d2'; g.font=`500 56px ${SERIF}`; g.fillText(nombre||'Mi semana',120,160);
+  g.fillStyle='#2ec4a0'; g.font=`700 30px ${SANS}`; g.fillText(sem,120,215);
+  g.fillStyle='#93a1ad'; g.font=`500 30px ${SANS}`; g.fillText(rango,120,258);
+  g.fillStyle='#93a1ad'; g.font=`500 32px ${SANS}`; g.fillText('Neto de la semana',120,370);
+  g.fillStyle='#ffffff'; g.font=`500 150px ${SERIF}`; g.fillText(neto,114,520);
+  // barra bruto/desc
+  const bn=parseFloat(bruto.replace(/[^0-9.\-]/g,''))||0, dn=Math.abs(parseFloat(desc.replace(/[^0-9.\-]/g,''))||0);
+  const frac = bn>0 ? Math.max(0,Math.min(1,(bn-dn)/bn)) : 1;
+  g.fillStyle='#2ec4a0'; card(120,570,840*frac,18,9); g.fill();
+  if(frac<1){ g.fillStyle='#e25b6e'; card(120+840*frac,570,840*(1-frac),18,9); g.fill(); }
+  g.fillStyle='#93a1ad'; g.font=`500 30px ${SANS}`; g.fillText('Bruto',120,660); g.fillText('Descuentos',560,660);
+  g.fillStyle='#e8e2d2'; g.font=`700 44px ${SANS}`; g.fillText(bruto,120,720); g.fillText(desc,560,720);
+  g.fillStyle='#93a1ad'; g.font=`500 32px ${SANS}`; g.fillText(jor,120,790);
+  g.strokeStyle='rgba(255,255,255,.10)'; g.beginPath(); g.moveTo(120,840); g.lineTo(960,840); g.stroke();
+  // días
+  const cw=840/7;
+  dias.forEach((d,i)=>{
+    const x=120+i*cw+cw/2; const work=d.a!=='—';
+    g.textAlign='center';
+    g.fillStyle='#93a1ad'; g.font=`600 28px ${SANS}`; g.fillText(d.l,x,910);
+    g.fillStyle=work?'#ffffff':'#55616b'; g.font=`500 54px ${SERIF}`; g.fillText(d.n,x,985);
+    g.fillStyle=work?'#c9a95b':'#55616b'; g.font=`600 26px ${SANS}`; g.fillText(d.a,x,1035);
+  });
+  g.textAlign='left';
+  g.fillStyle='#55616b'; g.font=`500 26px ${SANS}`; g.fillText('Cálculo estimado · puede variar con tu boleta oficial',120,1050);
+  const blob = await new Promise(r=>c.toBlob(r,'image/png'));
+  const file = new File([blob], 'mi-semana-'+isoDate(currentMonday)+'.png', {type:'image/png'});
+  if(navigator.canShare && navigator.canShare({files:[file]})){
+    try{ await navigator.share({files:[file], title:'Mi semana'}); return; }catch(e){ if(e && e.name==='AbortError') return; }
+  }
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=file.name;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+}
+document.getElementById('shareWeekBtn').addEventListener('click', ()=>{
+  document.getElementById('cornerMenu').classList.remove('open');
+  compartirSemana();
+});
 
 // ── Editor de parámetros del convenio ──
 function renderConvenio(){
@@ -3816,6 +3974,7 @@ async function initApp(){
   const todayIndex = dates.findIndex(d=>isoDate(d)===todayISO);
   if(todayIndex >= 0) selectedDayIndex = todayIndex;
   renderDays();
+  checkBackupReminder();
 }
 
 // --- Autenticación con DNI (Firebase Auth + Firestore) ---
