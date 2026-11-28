@@ -1412,7 +1412,7 @@
           </details>
           <section class="pf-sec" style="margin-top:12px;">
             <h3>Respaldo de tus datos</h3>
-            <div class="pf-hint" style="margin-bottom:10px;">Guarda un archivo con tus jornadas, préstamos y ajustes. Si cambias de celular, impórtalo y todo vuelve.</div>
+            <div class="pf-hint" style="margin-bottom:10px;">Tus datos ya se guardan solos en la nube y se recuperan al entrar desde otro celular. Este archivo es una copia extra por seguridad.</div>
             <button type="button" class="bm-secondary" id="bkExport">Descargar respaldo</button>
             <button type="button" class="bm-secondary" id="bkImport" style="margin-top:8px;">Restaurar desde un respaldo</button>
             <input type="file" id="bkFile" accept="application/json,.json" style="display:none;">
@@ -1869,6 +1869,7 @@ function lsGet(key){
 function lsSet(key, value){
   try{
     localStorage.setItem(key, JSON.stringify(value));
+    cloudMarkDirty(key);
     return true;
   }catch(e){
     console.error('No se pudo guardar en localStorage', e);
@@ -3691,15 +3692,79 @@ document.getElementById('netoRealInput').addEventListener('input', async (e)=>{
       if(!j || j.app!=='control-turnos' || !j.datos) throw new Error('formato');
       const keys = Object.keys(j.datos);
       if(!confirm('Se restaurarán '+keys.length+' registros y reemplazarán los de este celular que tengan el mismo nombre. ¿Continuar?')) return;
-      keys.forEach(k=>{ try{ localStorage.setItem(userStorageKey(k), j.datos[k]); }catch(_){} });
+      keys.forEach(k=>{ try{ localStorage.setItem(userStorageKey(k), j.datos[k]); cloudMarkDirty(userStorageKey(k)); }catch(_){} });
       msg('Respaldo restaurado. Recargando…');
-      setTimeout(()=>location.reload(), 700);
+      await cloudFlush();
+      setTimeout(()=>location.reload(), 500);
     }catch(err){
       msg('Ese archivo no es un respaldo válido de esta app.');
     }
   });
 })();
 document.getElementById('calcBtn').addEventListener('click', ()=>openModal('calcModal'));
+
+
+// ── Sincronización de TODOS tus datos con la nube ──
+// Cada dato (semanas, ajustes, préstamos…) se guarda en Firestore como un
+// documento "datos-<nombre>" dentro de tus resúmenes, con su hora de cambio.
+// Al abrir en otro celular se descargan; gana siempre el cambio más reciente.
+const CLOUD_SKIP = ['_syncmeta','turnos-last-backup'];
+let syncMeta = {}, cloudDirty = new Set(), cloudTimer = null;
+function cloudPrefix(){ return userStorageKey(''); }
+function cloudLoadMeta(){
+  try{ syncMeta = JSON.parse(localStorage.getItem(userStorageKey('_syncmeta'))||'{}') || {}; }catch(e){ syncMeta = {}; }
+}
+function cloudSaveMeta(){ try{ localStorage.setItem(userStorageKey('_syncmeta'), JSON.stringify(syncMeta)); }catch(e){} }
+function cloudShortKey(key){
+  const pre = cloudPrefix();
+  if(!key || !key.startsWith(pre)) return null;
+  const k = key.slice(pre.length);
+  return (!k || CLOUD_SKIP.includes(k)) ? null : k;
+}
+function cloudMarkDirty(key){
+  if(typeof currentUserProfile === 'undefined' || !currentUserProfile) return;
+  const k = cloudShortKey(key); if(!k) return;
+  syncMeta[k] = Date.now(); cloudSaveMeta();
+  cloudDirty.add(k);
+  clearTimeout(cloudTimer); cloudTimer = setTimeout(cloudFlush, 2000);
+}
+function cloudCol(){ return db.collection('usuarios').doc(currentUserProfile.dni).collection('resumenes'); }
+async function cloudFlush(){
+  if(!currentUserProfile || !cloudDirty.size) return;
+  const keys = [...cloudDirty]; cloudDirty.clear();
+  try{
+    await Promise.all(keys.map(k=>{
+      const v = localStorage.getItem(cloudPrefix()+k);
+      if(v === null) return null;
+      return cloudCol().doc('datos-'+k).set({k, v, t: syncMeta[k]||Date.now()});
+    }));
+  }catch(err){ keys.forEach(k=>cloudDirty.add(k)); console.error('No se pudo subir a la nube', err); }
+}
+async function cloudPull(){
+  if(!currentUserProfile) return;
+  cloudLoadMeta();
+  try{
+    const snap = await cloudCol().get();
+    const remote = {};
+    snap.docs.forEach(d=>{ if(d.id.startsWith('datos-')){ const x=d.data(); if(x && x.k) remote[x.k]=x; } });
+    const pre = cloudPrefix();
+    Object.keys(remote).forEach(k=>{
+      const r = remote[k], local = localStorage.getItem(pre+k), lt = syncMeta[k]||0;
+      if(local === null || (r.t||0) > lt){
+        try{ localStorage.setItem(pre+k, r.v); syncMeta[k] = r.t||0; }catch(e){}
+      } else if(lt > (r.t||0)){ cloudDirty.add(k); }
+    });
+    // Lo que solo existe en este celular se sube
+    for(let i=0;i<localStorage.length;i++){
+      const k = cloudShortKey(localStorage.key(i));
+      if(k && !remote[k]){ if(!syncMeta[k]) syncMeta[k] = Date.now(); cloudDirty.add(k); }
+    }
+    cloudSaveMeta();
+    await cloudFlush();
+  }catch(err){ console.error('No se pudo leer la nube', err); }
+}
+document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState==='hidden') cloudFlush(); });
+window.addEventListener('pagehide', ()=>{ cloudFlush(); });
 
 // ── Respaldo: recordatorio semanal ──
 function hacerRespaldo(){
@@ -3966,6 +4031,7 @@ document.getElementById('cfgRentaAuto').addEventListener('change', async ()=>{
 });
 
 async function initApp(){
+  await Promise.race([cloudPull(), new Promise(r=>setTimeout(r,6000))]);
   await loadConfig();
   renderWeekHeader();
   await loadWeek();
