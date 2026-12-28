@@ -1033,6 +1033,7 @@
           <option value="tarjador">Tarjador</option>
           <option value="capataz">Capataz</option>
           <option value="winchero">Winchero</option>
+          <option value="eventual">Estibador eventual</option>
         </select>
       </div>
       <div class="field"><label>Contraseña (mínimo 6 caracteres)</label><input type="password" id="regPassword"></div>
@@ -1394,6 +1395,7 @@
                 <option value="tarjador">Tarjador (S/119.39)</option>
                 <option value="capataz">Capataz (S/130.14)</option>
                 <option value="winchero">Winchero (S/182.88)</option>
+                <option value="eventual">Estibador eventual (S/119.39)</option>
               </select>
             </div>
             <div class="field">
@@ -1626,13 +1628,15 @@ const SPECIALTY_RATES = {
   estibador: 119.39,
   tarjador: 119.39,
   capataz: 130.14,
-  winchero: 182.88
+  winchero: 182.88,
+  eventual: 119.39
 };
 const SPECIALTY_LABELS = {
   estibador: 'Estibador',
   tarjador: 'Tarjador',
   capataz: 'Capataz',
-  winchero: 'Winchero'
+  winchero: 'Winchero',
+  eventual: 'Estibador eventual'
 };
 
 const TASAS_PENSION = {
@@ -1691,9 +1695,11 @@ function paramsParaFecha(iso){
   for(const v of CONVENIO){ if(v.desde <= iso) r = v; else break; }
   return r;
 }
-function basicoParaFecha(iso){
+// El estibador eventual cobra el mismo básico que el estibador.
+function claveBasico(esp){ return esp==='eventual' ? 'estibador' : esp; }
+function basicoParaFecha(iso, esp){
   const P = paramsParaFecha(iso);
-  return (P.basico && P.basico[CFG.especialidad]) || CFG.basico;
+  return (P.basico && P.basico[claveBasico(esp||CFG.especialidad)]) || CFG.basico;
 }
 function rmvParaFecha(iso){ return paramsParaFecha(iso).rmv || 1130; }
 function asigDiariaParaFecha(iso){ return rmvParaFecha(iso)*0.10/26; }
@@ -2038,6 +2044,7 @@ async function loadWeek(){
       if(weekData[k].jornadaSimple===undefined) weekData[k].jornadaSimple=false;
       if(weekData[k].capacitacion===undefined) weekData[k].capacitacion=false;
       if(weekData[k].descansoMedico===undefined) weekData[k].descansoMedico=false;
+      if(weekData[k].portalonero===undefined) weekData[k].portalonero=false;
     }
   });
 }
@@ -2460,7 +2467,7 @@ function computeWeekJornadasFor(weekDataObj, dates, monday){
 }
 const DEFAULT_DAY_DATA = {
   turnos:{amanecida:false,dia:false,tarde:false}, cuadernas:false, bodega:false,
-  operativa:'ninguna', toneladas:0, descargaCongelado:false, frutaReefer:false, jornadaSimple:false, capacitacion:false, descansoMedico:false, licencia:false
+  operativa:'ninguna', toneladas:0, descargaCongelado:false, frutaReefer:false, jornadaSimple:false, capacitacion:false, descansoMedico:false, licencia:false, portalonero:false
 };
 function computeWeekDayAmounts(monday, weekDataObj){
   const dates = weekDates(monday);
@@ -2773,7 +2780,9 @@ function computeDay(dateISO, dayData, aplicaRM, domingoRecargo, weekRolesForDay)
   // que la jornada básica simple y la capacitación pagan solo el básico.
   const aDia = CFG.tieneAsignacionFamiliar ? asigDiariaParaFecha(dateISO) : 0;
   const PV = paramsParaFecha(dateISO);
-  const BAS = basicoParaFecha(dateISO);
+  // Portalonero: un capataz (u otra especialidad) que ese día trabaja de
+  // portalonero cobra el jornal de estibador.
+  const BAS = dayData.portalonero ? basicoParaFecha(dateISO,'estibador') : basicoParaFecha(dateISO);
   const jornalEf = BAS + aDia;
 
   TURNOS.forEach(t=>{
@@ -2965,12 +2974,17 @@ function buildDayDetailHTML(k, i, d, aplicaRM){
         ['frutaReefer','Fruta barco reefer','50%'],
         ['jornadaSimple','Solo jornada (sin operativa)','50%']
       ];
-      const activas = OPS.filter(([key])=>opCount(dayData[key])>0).length + (dayData.operativa!=='ninguna'?1:0);
+      const puedePortalonero = !['estibador','eventual'].includes(CFG.especialidad);
+      const activas = OPS.filter(([key])=>opCount(dayData[key])>0).length + (dayData.operativa!=='ninguna'?1:0) + (dayData.portalonero?1:0);
       return `
     <details class="ops-toggle" data-ops="${k}" ${opsOpen?'open':''}>
       <summary><span>Operativas y destajo</span>${activas>0?`<em class="ops-count">${activas} activa${activas>1?'s':''}</em>`:''}</summary>
       <div class="ops-body">
         <div class="ops-grid">
+          ${puedePortalonero ? `<div class="op-tile ${dayData.portalonero?'checked':''}">
+            <div class="op-name">Portalonero<em>jornal de estibador</em></div>
+            <label class="pf-switch"><input type="checkbox" data-date="${k}" data-portalonero="1" ${dayData.portalonero?'checked':''}><span></span></label>
+          </div>` : ''}
           ${OPS.map(([key,label,pct])=>{
             const n = opCount(dayData[key]);
             return `<div class="op-tile ${n>0?'checked':''}">
@@ -3082,6 +3096,13 @@ dayDetailContainer.addEventListener('click', async (e)=>{
 
 dayDetailContainer.addEventListener('change', async (e)=>{
   if(isCurrentWeekLocked()) return;
+  const port = e.target.closest('input[data-portalonero]');
+  if(port){
+    weekData[port.dataset.date].portalonero = port.checked;
+    await saveWeek();
+    updateSingleDay(port.dataset.date);
+    return;
+  }
   const chk = e.target.closest('.extras input[type=checkbox]');
   if(chk){
     const date = chk.dataset.date, extra = chk.dataset.extra;
@@ -3870,7 +3891,7 @@ document.getElementById('shareWeekBtn').addEventListener('click', ()=>{
 function renderConvenio(){
   const hoy = paramsParaFecha(isoDate(new Date()));
   const r = document.getElementById('convResumen');
-  if(r) r.textContent = `Hoy: básico ${fmtMoney(hoy.basico[CFG.especialidad]||CFG.basico)} · refri+movilidad ${fmtMoney(hoy.refri+hoy.movil)} · RMV ${fmtMoney(hoy.rmv)}`;
+  if(r) r.textContent = `Hoy: básico ${fmtMoney(hoy.basico[claveBasico(CFG.especialidad)]||CFG.basico)} · refri+movilidad ${fmtMoney(hoy.refri+hoy.movil)} · RMV ${fmtMoney(hoy.rmv)}`;
   const box = document.getElementById('convList'); if(!box) return;
   box.innerHTML = '';
   CONVENIO.forEach((v,i)=>{
@@ -3878,7 +3899,7 @@ function renderConvenio(){
     const row = document.createElement('div');
     row.className='fer-row';
     const rango = (i===0 ? 'Desde el inicio' : 'Desde '+v.desde) + (sig ? ' hasta '+sig.desde : ' en adelante');
-    row.innerHTML = `<div style="flex:1;min-width:0;"><b>${rango}</b><div class="pf-hint" style="margin:2px 0 0;">${v.nota||''} · básico ${fmtMoney(v.basico[CFG.especialidad]||0)} · RMV ${fmtMoney(v.rmv)}</div></div>`;
+    row.innerHTML = `<div style="flex:1;min-width:0;"><b>${rango}</b><div class="pf-hint" style="margin:2px 0 0;">${v.nota||''} · básico ${fmtMoney(v.basico[claveBasico(CFG.especialidad)]||0)} · RMV ${fmtMoney(v.rmv)}</div></div>`;
     const e = document.createElement('button'); e.type='button'; e.className='bm-secondary'; e.textContent='Editar'; e.style.width='auto';
     e.onclick=()=>fillConvForm(i);
     row.appendChild(e);
@@ -3984,6 +4005,7 @@ document.getElementById('cfgSistemaPension').addEventListener('change', async (e
 document.getElementById('cfgEspecialidad').addEventListener('change', async (e)=>{
   CFG.especialidad = e.target.value;
   CFG.basico = SPECIALTY_RATES[CFG.especialidad];
+  try{ if(currentUserProfile){ currentUserProfile.especialidad = CFG.especialidad; await db.collection('usuarios').doc(currentUserProfile.dni).update({especialidad: CFG.especialidad}); } }catch(err){}
   applyConfigToInputs();
   await saveConfig();
   renderDays();
@@ -4167,6 +4189,8 @@ auth.onAuthStateChanged(async (user)=>{
         document.getElementById('tbAvatar').textContent = (currentUserProfile.nombre||'?').split(/\s+/).filter(Boolean).slice(0,2).map(w=>w[0]).join('').toUpperCase();
         CFG.especialidad = currentUserProfile.especialidad || CFG.especialidad;
         CFG.basico = SPECIALTY_RATES[CFG.especialidad] || CFG.basico;
+        // Un eventual no está afiliado al sindicato: sin cuota sindical al empezar.
+        if(CFG.especialidad==='eventual' && lsGet(userStorageKey('turnos-config-general'))===null) CFG.cuotaSindical = 0;
         document.getElementById('authScreen').style.display = 'none';
         await initApp();
         applyConfigToInputs();
