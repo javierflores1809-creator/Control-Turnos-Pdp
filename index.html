@@ -3,7 +3,14 @@
 <head>
 <script>try{document.documentElement.setAttribute('data-palette', localStorage.getItem('turnos-palette')||'marino');}catch(e){document.documentElement.setAttribute('data-palette','marino');}</script>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#0C1426">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Turnos PDP">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#0B1220">
 <title>Control de Turnos — Estibador PDP</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1571,8 +1578,28 @@
     <div class="modal-panel">
       <div class="modal-head"><span>Parámetros del convenio</span><button class="modal-close" data-close="convenioModal" aria-label="Cerrar">✕</button></div>
       <div class="modal-body">
+        <div class="info-box" id="convLockNote" style="display:none;margin:0 0 12px;">Estos parámetros los define el administrador y se actualizan solos.</div>
+        <div class="pf-sec" id="pubBox" style="display:none;margin-bottom:12px;">
+          <h3>Publicar para todos</h3>
+          <div class="pf-hint">Lo que guardes aquí (vigencias y bonos) lo usarán todos los trabajadores. También se publican tus feriados extra.</div>
+          <button type="button" class="bm-secondary" id="pubBtn">Publicar ahora a todos</button>
+          <div class="pf-hint" id="pubStatus" style="margin-top:8px;"></div>
+        </div>
         <p class="bm-intro">Cada vigencia rige desde su fecha. Las semanas anteriores se siguen calculando con los valores antiguos, así que no se mueve nada de lo que ya cobraste.</p>
         <div id="convList"></div>
+        <div class="pf-sec" style="margin-top:16px;" id="bonosBox">
+          <h3>Bonos por fecha</h3>
+          <div class="pf-hint">Un % del jornal básico por cada turno trabajado en esas fechas.</div>
+          <div id="bonosList"></div>
+          <div id="bonoForm" style="display:none;margin-top:10px;">
+            <div class="field"><label>Nombre</label><input type="text" id="bfNombre" placeholder="Ej. Bono Fiestas Patrias"></div>
+            <div class="field-row">
+              <div class="field"><label>Porcentaje (%)</label><input type="number" id="bfPct" step="1" inputmode="decimal" placeholder="50"></div>
+              <div class="field"><label>Fechas (AAAA-MM-DD, separadas por coma)</label><input type="text" id="bfFechas" placeholder="2027-07-28, 2027-07-29"></div>
+            </div>
+            <button type="button" class="bm-secondary" id="bfAdd">Agregar bono</button>
+          </div>
+        </div>
         <div class="pf-sec" style="margin-top:16px;" id="convForm">
           <h3 id="convFormTitle">Nueva vigencia</h3>
           <div class="field"><label for="cvDesde">Rige desde (fecha)</label><input type="date" id="cvDesde"></div>
@@ -1679,6 +1706,7 @@
       <button data-open="infoModal">Cómo se calcula</button>
       <button data-open="compareModal">Comparar con PDF de boleta</button>
       <button id="adminMenuBtn" data-open="adminModal" style="display:none;">Ver todos (Admin)</button>
+      <button type="button" id="installAppBtn" style="display:none;">Instalar app en mi celular</button>
       <button id="themeMenuBtn">Cambiar a tema claro</button>
       <button id="logoutMenuBtn">Cerrar sesión</button>
     </div>
@@ -1758,7 +1786,8 @@ const FERIADOS_2026 = {
 // momento o la Vendimia de Ica cuando se confirme la fecha). Se guardan
 // por usuario y se tratan igual que el resto: pago con 100% de recargo.
 function getFeriadosExtra(){ return lsGet(userStorageKey('turnos-feriados-extra')) || {}; }
-function getFeriado(iso){ return FERIADOS_2026[iso] || getFeriadosExtra()[iso] || null; }
+let CENTRAL = null; // parámetros publicados por el administrador
+function getFeriado(iso){ return FERIADOS_2026[iso] || getFeriadosExtra()[iso] || (CENTRAL && CENTRAL.feriados && CENTRAL.feriados[iso]) || null; }
 
 const TARIFA_HARINA = 1.20;      // S/ por tonelada, embarque harina de pescado en sacos
 const TARIFA_CONGELADO = 2.60;   // S/ por tonelada, embarque pescado congelado
@@ -1829,9 +1858,41 @@ function loadConvenio(){
     const saved = lsGet(userStorageKey('turnos-convenio'));
     if(Array.isArray(saved) && saved.length) CONVENIO = saved;
   }catch(e){}
+  if(CENTRAL){
+    if(Array.isArray(CENTRAL.convenio) && CENTRAL.convenio.length) CONVENIO = JSON.parse(JSON.stringify(CENTRAL.convenio));
+    if(Array.isArray(CENTRAL.bonos)) BONOS_FECHA = JSON.parse(JSON.stringify(CENTRAL.bonos));
+  }
   CONVENIO.sort((a,b)=>a.desde<b.desde?-1:1);
 }
-function saveConvenio(){ CONVENIO.sort((a,b)=>a.desde<b.desde?-1:1); lsSet(userStorageKey('turnos-convenio'), CONVENIO); }
+function esAdminActual(){ return !!(currentUserProfile && currentUserProfile.esAdmin); }
+// Los parámetros publicados por el admin mandan; el resto de usuarios no los edita.
+function parametrosBloqueados(){ return !!(CENTRAL && Array.isArray(CENTRAL.convenio) && CENTRAL.convenio.length) && !esAdminActual(); }
+async function cargarParametrosCentrales(){
+  try{
+    const d = await db.collection('config').doc('parametros').get();
+    CENTRAL = d.exists ? d.data() : null;
+  }catch(e){ console.warn('Parámetros centrales no disponibles', e); }
+}
+async function publicarParametros(silencioso){
+  if(!esAdminActual()) return;
+  try{
+    const ferExtra = lsGet(userStorageKey('turnos-feriados-extra')) || {};
+    const data = {
+      convenio: JSON.parse(JSON.stringify(CONVENIO)),
+      bonos: JSON.parse(JSON.stringify(BONOS_FECHA)),
+      feriados: ferExtra,
+      actualizado: Date.now(),
+      por: (currentUserProfile && currentUserProfile.nombre) || ''
+    };
+    await db.collection('config').doc('parametros').set(data);
+    CENTRAL = data;
+    const st = document.getElementById('pubStatus'); if(st) st.textContent = 'Publicado para todos · ' + new Date().toLocaleString('es-PE');
+    if(!silencioso) alert('Listo: todos los trabajadores usarán estos parámetros.');
+  }catch(err){
+    alert('No se pudo publicar. Revisa que las reglas de Firebase permitan escribir en "config/parametros". ('+err.message+')');
+  }
+}
+function saveConvenio(){ CONVENIO.sort((a,b)=>a.desde<b.desde?-1:1); lsSet(userStorageKey('turnos-convenio'), CONVENIO); if(esAdminActual()) publicarParametros(true); }
 function paramsParaFecha(iso){
   let r = CONVENIO[0];
   for(const v of CONVENIO){ if(v.desde <= iso) r = v; else break; }
@@ -2246,14 +2307,22 @@ function setCurrentWeekCuotaOverride(value){
 // Cerrar semana: una vez cerrada, esa semana ya no se puede editar
 // (turnos, operativas, comedor). Se guarda como una marca dentro de los
 // mismos datos de la semana, igual que el comedor.
-function isCurrentWeekLocked(){
-  return !!weekData._locked;
+// Cierre automático: al terminar el último turno del domingo (lunes 00:00) la
+// semana se cierra sola y ya no se pueden cambiar turnos, operativas ni cargos.
+// Los datos de la boleta (comedor, préstamo, cuota, renta, bono, neto) siguen
+// editables, porque la boleta llega después. Se puede reabrir confirmando.
+function semanaTerminada(monday){
+  const fin = new Date(monday); fin.setDate(fin.getDate()+7); fin.setHours(0,0,0,0);
+  return Date.now() >= fin.getTime();
 }
+function isAutoClosed(){ return !weekData._locked && !weekData._autoUnlocked && semanaTerminada(currentMonday); }
+function isCurrentWeekLocked(){ return !!weekData._locked || isAutoClosed(); }
+function isBoletaFieldsLocked(){ return !!weekData._locked; }
 function renderLockButton(){
   const btn = document.getElementById('lockWeekBtn');
   const locked = isCurrentWeekLocked();
   btn.textContent = locked ? '🔒' : '🔓';
-  btn.title = locked ? 'Semana cerrada · Reabrir' : 'Cerrar semana';
+  btn.title = locked ? (isAutoClosed() ? 'Semana cerrada automáticamente · Reabrir' : 'Semana cerrada · Reabrir') : 'Cerrar semana';
   btn.className = 'wn-arrow wn-lock' + (locked ? ' locked' : '');
 }
 
@@ -2824,7 +2893,14 @@ function parseBoletaText(text){
     fechaFin: fechaMatch ? fechaMatch[2] : null,
     totalIngresos: buscar(/TOTAL\s+INGRESOS\s+([\d,]+\.\d{2})/i),
     totalDescuentos: buscar(/TOTAL\s+DESCUENTOS\s+([\d,]+\.\d{2})/i),
-    neto: buscar(/NETO\s+A\s+PAGAR\s+([\d,]+\.\d{2})/i)
+    neto: buscar(/NETO\s+A\s+PAGAR\s+([\d,]+\.\d{2})/i),
+    // Detalle de descuentos e ingresos que se pueden pasar a la semana
+    comedor: buscar(/DCTO\.?\s+COMEDOR\s+([\d,]+\.\d{2})/i),
+    prestamo: buscar(/PREST\.?\s+ESTIBADORES\s+([\d,]+\.\d{2})/i),
+    cuotaSindical: buscar(/CUOTA\s+SINDICAL\s+([\d,]+\.\d{2})/i),
+    renta5ta: buscar(/RENTA\s+5TA\s+CATEG\.?\s+([\d,]+\.\d{2})/i),
+    bonoExtra: buscar(/BONIF\s+EXTRAORDINARIA\s+([\d,]+\.\d{2})/i),
+    afp: (()=>{ const a = buscar(/FONDO\s+PENSIONES\s+([\d,]+\.\d{2})/i), b = buscar(/SEGURO\s+INVALIDEZ\s+([\d,]+\.\d{2})/i); return (a===null&&b===null)?null:(a||0)+(b||0); })()
   };
 }
 
@@ -2863,6 +2939,35 @@ function renderCompareResult(parsed, monday){
   `;
 }
 
+// Pasa los datos de la boleta (comedor, préstamo, cuota sindical, renta, bono y
+// neto) a la semana correspondiente. Lo que la boleta no trae se toma como 0.
+async function aplicarBoletaASemana(parsed, monday){
+  const wk = weekKey(monday);
+  const esActual = isoDate(monday) === isoDate(currentMonday);
+  const obj = esActual ? weekData : (lsGet(wk) || {});
+  obj._comedor = parsed.comedor || 0;
+  obj._prestamo = parsed.prestamo || 0;
+  obj._cuotaOverride = (parsed.cuotaSindical||0) > 0;
+  obj._renta = parsed.renta5ta || 0;
+  if((parsed.bonoExtra||0) > 0) obj._bono = parsed.bonoExtra; else delete obj._bono;
+  if(parsed.neto !== null && parsed.neto !== undefined) obj._netoReal = parsed.neto;
+  if(esActual){ await saveWeek(); renderDays(); renderSummary(); renderLoanTracker(); }
+  else { lsSet(wk, obj); }
+  renderCompareResult(parsed, monday);
+  const st = document.getElementById('compareStatus');
+  if(st) st.textContent = '✓ Datos de la boleta aplicados a la semana del ' + monday.toLocaleDateString('es-PE',{day:'numeric',month:'short'});
+}
+function bloqueDatosBoleta(parsed, monday){
+  const filas = [
+    ['Comedor', parsed.comedor], ['Préstamo', parsed.prestamo], ['Cuota sindical', parsed.cuotaSindical],
+    ['Renta 5ta', parsed.renta5ta], ['Bono extraordinario', parsed.bonoExtra], ['AFP / ONP', parsed.afp]
+  ].filter(f=>f[1]!==null && f[1]!==undefined);
+  if(!filas.length) return '';
+  return `<div class="sd-section-label" style="margin-top:14px;">Datos leídos de tu boleta</div>
+    ${filas.map(([l,v])=>`<div class="sd-row"><span>${l}</span><span class="val money">${fmtMoney(v)}</span></div>`).join('')}
+    <button type="button" class="toggle-all-btn" id="applyBoletaBtn" style="margin-top:10px;width:100%;">Usar estos datos en mi semana</button>
+    <div style="font-size:0.7rem; color:var(--muted); margin-top:6px;">Pone el comedor, préstamo, cuota sindical, renta y neto reales en esa semana. Lo que tu boleta no trae se toma como S/0.</div>`;
+}
 async function handleBoletaFile(file){
   const statusEl = document.getElementById('compareStatus');
   if(!window['pdfjsLib']){
@@ -2889,7 +2994,13 @@ async function handleBoletaFile(file){
       return;
     }
     statusEl.textContent = `✓ Boleta leída: semana del ${parsed.fechaInicio} al ${parsed.fechaFin}`;
-    renderCompareResult(parsed, ddmmyyyyToMonday(parsed.fechaInicio));
+    const mondayB = ddmmyyyyToMonday(parsed.fechaInicio);
+    renderCompareResult(parsed, mondayB);
+    const bloque = bloqueDatosBoleta(parsed, mondayB);
+    if(bloque){
+      document.getElementById('compareResults').insertAdjacentHTML('beforeend', bloque);
+      document.getElementById('applyBoletaBtn').addEventListener('click', ()=>aplicarBoletaASemana(parsed, mondayB));
+    }
   }catch(err){
     console.error(err);
     statusEl.textContent = '⚠ No se pudo leer el PDF. Usa la entrada manual de abajo.';
@@ -2915,9 +3026,10 @@ function capTurnos(dd){ const v = dd && dd.capatazT; return (v && typeof v === '
 // 2026 y el 31 de diciembre de 2026 y 1 de enero de 2027. Se paga sobre el
 // básico del cargo con que se trabajó cada turno. No entra a gratificación,
 // CTS, vacaciones ni AFP.
-const BONOS_FECHA = [
+const BONOS_FECHA_DEF = [
   {fechas:['2026-12-24','2026-12-25','2026-12-31','2027-01-01'], pct:0.5, nombre:'Bono Navidad y Año Nuevo'}
 ];
+let BONOS_FECHA = JSON.parse(JSON.stringify(BONOS_FECHA_DEF));
 function opCount(v){ return v===true ? 1 : Math.max(0, Math.min(3, Number(v)||0)); }
 
 function computeDay(dateISO, dayData, aplicaRM, domingoRecargo, weekRolesForDay){
@@ -3596,14 +3708,14 @@ document.getElementById('manualCompareBtn').addEventListener('click', ()=>{
 });
 
 document.getElementById('comedorSemanaInput').addEventListener('change', async (e)=>{
-  if(isCurrentWeekLocked()){ e.target.value = getWeekComedor(currentMonday) || ''; return; }
+  if(isBoletaFieldsLocked()){ e.target.value = getWeekComedor(currentMonday) || ''; return; }
   setCurrentWeekComedor(parseFloat(e.target.value)||0);
   await saveWeek();
   renderSummary();
 });
 
 document.getElementById('prestamoSemanaInput').addEventListener('change', async (e)=>{
-  if(isCurrentWeekLocked()){ const o = getWeekPrestamoOverride(); e.target.value = o!==null ? o : ''; return; }
+  if(isBoletaFieldsLocked()){ const o = getWeekPrestamoOverride(); e.target.value = o!==null ? o : ''; return; }
   const raw = e.target.value.trim();
   if(raw === '') delete weekData._prestamo; else weekData._prestamo = Math.max(0, parseFloat(raw)||0);
   await saveWeek();
@@ -3612,7 +3724,7 @@ document.getElementById('prestamoSemanaInput').addEventListener('change', async 
 });
 
 document.getElementById('bonoSemanaInput').addEventListener('change', async (e)=>{
-  if(isCurrentWeekLocked()){ e.target.value = getWeekBono() || ''; return; }
+  if(isBoletaFieldsLocked()){ e.target.value = getWeekBono() || ''; return; }
   const v = Math.max(0, parseFloat(e.target.value)||0);
   if(v > 0) weekData._bono = v; else delete weekData._bono;
   await saveWeek();
@@ -3620,7 +3732,7 @@ document.getElementById('bonoSemanaInput').addEventListener('change', async (e)=
 });
 
 document.getElementById('rentaSemanaInput').addEventListener('change', async (e)=>{
-  if(isCurrentWeekLocked()){ const o = getWeekRentaOverride(); e.target.value = o!==null ? o : ''; return; }
+  if(isBoletaFieldsLocked()){ const o = getWeekRentaOverride(); e.target.value = o!==null ? o : ''; return; }
   const raw = e.target.value.trim();
   if(raw === '') delete weekData._renta; else weekData._renta = Math.max(0, parseFloat(raw)||0);
   await saveWeek();
@@ -3628,7 +3740,7 @@ document.getElementById('rentaSemanaInput').addEventListener('change', async (e)
 });
 
 document.getElementById('cuotaSindicalOverride').addEventListener('change', async (e)=>{
-  if(isCurrentWeekLocked()){
+  if(isBoletaFieldsLocked()){
     const cur = weekData._cuotaOverride===true ? 'si' : weekData._cuotaOverride===false ? 'no' : 'auto';
     e.target.value = cur;
     return;
@@ -3639,18 +3751,30 @@ document.getElementById('cuotaSindicalOverride').addEventListener('change', asyn
 });
 
 document.getElementById('lockWeekBtn').addEventListener('click', async ()=>{
-  if(isCurrentWeekLocked()){
-    const confirmar = confirm('¿Reabrir esta semana? Podrás volver a modificar los turnos, operativas y el comedor.');
-    if(!confirmar) return;
+  if(weekData._locked){
+    if(!confirm('¿Reabrir esta semana? Podrás volver a modificar los turnos, operativas y el comedor.')) return;
     weekData._locked = false;
+    if(semanaTerminada(currentMonday)) weekData._autoUnlocked = true;
+  } else if(isAutoClosed()){
+    if(!confirm('Esta semana se cerró sola al terminar el domingo. ¿Reabrirla para corregir turnos? Ciérrala de nuevo con el candado cuando termines.')) return;
+    weekData._autoUnlocked = true;
   } else {
-    const confirmar = confirm('¿Cerrar esta semana? Ya no podrás modificar los turnos, operativas ni el comedor de esta semana hasta que la reabras.');
-    if(!confirmar) return;
+    if(!confirm('¿Cerrar esta semana? Ya no podrás modificar los turnos, operativas ni el comedor de esta semana hasta que la reabras.')) return;
     weekData._locked = true;
+    delete weekData._autoUnlocked;
   }
   await saveWeek();
   renderDays();
 });
+// Si la app queda abierta al pasar de domingo a lunes, la semana se cierra sola.
+let _lockPrev = null;
+setInterval(()=>{
+  try{
+    const now = isCurrentWeekLocked();
+    if(_lockPrev !== null && _lockPrev !== now) renderDays();
+    _lockPrev = now;
+  }catch(e){}
+}, 30000);
 
 function renderAdminMenuOption(){
   const btn = document.getElementById('adminMenuBtn');
@@ -3897,6 +4021,7 @@ document.getElementById('ferAddBtn').addEventListener('click', ()=>{
   if(!d){ alert('Elige la fecha del feriado.'); return; }
   const extra = getFeriadosExtra(); extra[d] = {label:l, scope:'propio'};
   lsSet(userStorageKey('turnos-feriados-extra'), extra);
+  if(esAdminActual()) publicarParametros(true);
   document.getElementById('ferNewDate').value=''; document.getElementById('ferNewLabel').value='';
   refreshAfterFeriado();
 });
@@ -3904,6 +4029,7 @@ document.getElementById('feriadosList').addEventListener('click', (e)=>{
   const b = e.target.closest('[data-del]'); if(!b) return;
   const extra = getFeriadosExtra(); delete extra[b.dataset.del];
   lsSet(userStorageKey('turnos-feriados-extra'), extra);
+  if(esAdminActual()) publicarParametros(true);
   refreshAfterFeriado();
 });
 
@@ -4246,6 +4372,7 @@ function renderConvenio(){
     row.className='fer-row';
     const rango = (i===0 ? 'Desde el inicio' : 'Desde '+v.desde) + (sig ? ' hasta '+sig.desde : ' en adelante');
     row.innerHTML = `<div style="flex:1;min-width:0;"><b>${rango}</b><div class="pf-hint" style="margin:2px 0 0;">${v.nota||''} · básico ${fmtMoney(v.basico[claveBasico(CFG.especialidad)]||0)} · RMV ${fmtMoney(v.rmv)}</div></div>`;
+    if(parametrosBloqueados()){ box.appendChild(row); return; }
     const e = document.createElement('button'); e.type='button'; e.className='bm-secondary'; e.textContent='Editar'; e.style.width='auto';
     e.onclick=()=>fillConvForm(i);
     row.appendChild(e);
@@ -4271,7 +4398,43 @@ function fillConvForm(i){
   set('cvJsimple',v.jornadaSimple); set('cvDescCong',v.descargaCongelado); set('cvFruta',v.frutaReefer);
   set('cvHarina',v.harina); set('cvCongelado',v.congelado); set('cvRmv',v.rmv);
 }
-document.getElementById('openConvenio').addEventListener('click', ()=>{ closeModal('settingsModal'); renderConvenio(); fillConvForm(-1); openModal('convenioModal'); });
+
+// ── Bonos por fecha + publicación (administrador) ──
+function renderBonos(){
+  const box = document.getElementById('bonosList'); if(!box) return;
+  const admin = esAdminActual();
+  document.getElementById('bonoForm').style.display = admin ? '' : 'none';
+  box.innerHTML = BONOS_FECHA.length ? '' : '<div class="pf-hint">No hay bonos por fecha.</div>';
+  BONOS_FECHA.forEach((b,i)=>{
+    const row = document.createElement('div'); row.className='fer-row';
+    row.innerHTML = `<div style="flex:1;min-width:0;"><b>${b.nombre}</b><div class="pf-hint" style="margin:2px 0 0;">${Math.round(b.pct*100)}% del básico · ${b.fechas.join(', ')}</div></div>`;
+    if(admin){
+      const d = document.createElement('button'); d.type='button'; d.className='bm-secondary'; d.textContent='Quitar'; d.style.width='auto';
+      d.onclick=()=>{ if(confirm('¿Quitar este bono?')){ BONOS_FECHA.splice(i,1); publicarParametros(true); renderBonos(); renderDays(); } };
+      row.appendChild(d);
+    }
+    box.appendChild(row);
+  });
+}
+function prepararModalConvenio(){
+  const bloq = parametrosBloqueados();
+  document.getElementById('convLockNote').style.display = bloq ? '' : 'none';
+  document.getElementById('convForm').style.display = bloq ? 'none' : '';
+  document.getElementById('pubBox').style.display = esAdminActual() ? '' : 'none';
+  if(esAdminActual() && CENTRAL && CENTRAL.actualizado) document.getElementById('pubStatus').textContent = 'Última publicación: ' + new Date(CENTRAL.actualizado).toLocaleString('es-PE');
+  renderBonos();
+}
+document.getElementById('pubBtn').addEventListener('click', ()=>publicarParametros(false));
+document.getElementById('bfAdd').addEventListener('click', ()=>{
+  const nombre = document.getElementById('bfNombre').value.trim();
+  const pct = (parseFloat(document.getElementById('bfPct').value)||0)/100;
+  const fechas = document.getElementById('bfFechas').value.split(',').map(x=>x.trim()).filter(x=>/^\d{4}-\d{2}-\d{2}$/.test(x));
+  if(!nombre || !(pct>0) || !fechas.length){ alert('Escribe el nombre, el porcentaje y al menos una fecha válida (AAAA-MM-DD).'); return; }
+  BONOS_FECHA.push({nombre, pct, fechas});
+  ['bfNombre','bfPct','bfFechas'].forEach(id=>document.getElementById(id).value='');
+  publicarParametros(true); renderBonos(); renderDays();
+});
+document.getElementById('openConvenio').addEventListener('click', ()=>{ closeModal('settingsModal'); renderConvenio(); fillConvForm(-1); prepararModalConvenio(); openModal('convenioModal'); });
 document.getElementById('cvSave').addEventListener('click', ()=>{
   const g=id=>parseFloat(document.getElementById(id).value)||0;
   const desde = document.getElementById('cvDesde').value || (convEditIdx===0 ? CONVENIO[0].desde : '');
@@ -4404,7 +4567,7 @@ document.getElementById('cfgRentaAuto').addEventListener('change', async ()=>{
 });
 
 async function initApp(){
-  await Promise.race([cloudPull(), new Promise(r=>setTimeout(r,6000))]);
+  await Promise.race([Promise.all([cloudPull(), cargarParametrosCentrales()]), new Promise(r=>setTimeout(r,6000))]);
   await loadConfig();
   renderWeekHeader();
   await loadWeek();
@@ -4557,6 +4720,29 @@ auth.onAuthStateChanged(async (user)=>{
     setAuthLoading(false);
   }
 });
+
+// ── Instalar como app (PWA) ──
+(function(){
+  const esStandalone = ()=> window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+  let promptInst = null;
+  const btn = document.getElementById('installAppBtn');
+  const esIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  const web = /^https?:/.test(location.protocol);
+  if(web && 'serviceWorker' in navigator){
+    window.addEventListener('load', ()=>{ navigator.serviceWorker.register('sw.js').catch(()=>{}); });
+  }
+  if(!web || esStandalone()) return;
+  if(esIOS) btn.style.display = '';
+  window.addEventListener('beforeinstallprompt', e=>{ e.preventDefault(); promptInst = e; btn.style.display = ''; });
+  window.addEventListener('appinstalled', ()=>{ btn.style.display='none'; promptInst=null; });
+  btn.addEventListener('click', async ()=>{
+    document.getElementById('cornerMenu').classList.remove('open');
+    if(promptInst){ promptInst.prompt(); await promptInst.userChoice; promptInst=null; btn.style.display='none'; return; }
+    alert(esIOS
+      ? 'Para instalarla en iPhone:\n1. Toca el botón Compartir (cuadrado con flecha) en Safari.\n2. Elige "Añadir a pantalla de inicio".\n3. Toca Añadir.'
+      : 'Abre el menú del navegador (⋮) y elige "Instalar aplicación" o "Añadir a pantalla de inicio".');
+  });
+})();
 </script>
 </body>
 </html>
