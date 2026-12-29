@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
+<script>try{document.documentElement.setAttribute('data-palette', localStorage.getItem('turnos-palette')||'marino');}catch(e){document.documentElement.setAttribute('data-palette','marino');}</script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#0B1220">
@@ -981,6 +982,112 @@
   .bk-banner span{ flex:1; }
   .bk-banner button{ border:0; border-radius:12px; padding:9px 12px; font-weight:700; font-size:.82rem; cursor:pointer; background:var(--accent2); color:#06201b; }
   .bk-banner button.bk-x{ background:transparent; color:var(--muted); padding:6px 8px; font-size:1rem; }
+  .op-port{ flex-wrap:wrap; }
+  .port-chips{ display:flex; gap:6px; flex-wrap:wrap; }
+  .port-chip{ border:1px solid var(--line); background:var(--surface-2); color:var(--text); border-radius:999px; padding:7px 12px; font-size:.8rem; font-weight:600; cursor:pointer; }
+  .port-chip.on{ background:var(--accent2); color:#06201b; border-color:transparent; }
+  .port-none{ font-size:.8rem; color:var(--muted); }
+  .cargo-pill{ cursor:pointer; font:inherit; }
+  .cargo-row{ display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-top:10px; padding:10px 12px; border-radius:16px; background:var(--surface-2); border:1px solid var(--line); }
+  .cargo-lbl{ font-weight:700; font-size:.88rem; color:var(--accent2); }
+  .cargo-lbl em{ font-style:normal; font-weight:500; font-size:.74rem; color:var(--muted); margin-left:6px; }
+  /* =====================================================================
+     v6 · Paletas, inicio con gráfico, estadísticas, ingreso y perfil
+     ===================================================================== */
+  :root[data-palette="marino"]{
+    --bg:#060B16; --surface:#0C1426; --surface-2:#131E36; --surface-3:#22304F80; --line:#1C2A47;
+    --text:#E9EFFA; --muted:#8393B2;
+    --accent:#E3BD72; --accent-dim:#E3BD7222; --accent2:#7AA8FF; --accent2-dim:#7AA8FF1F;
+    --glow:#1B3170aa; --hero-a:#10203F; --hero-b:#0A1224;
+    --shadow:0 1px 0 rgba(255,255,255,.04) inset, 0 22px 40px -26px rgba(0,0,0,.9);
+  }
+  :root[data-palette="marino"][data-theme="light"]{
+    --bg:#EDF1F8; --surface:#FFFFFF; --surface-2:#EEF2FA; --surface-3:#D6DDEC80; --line:#DCE3F0;
+    --text:#0A1430; --muted:#5F6E8C;
+    --accent:#8F6410; --accent-dim:#8F641014; --accent2:#1F4BB8; --accent2-dim:#1F4BB814;
+    --glow:#BFD0F5aa; --hero-a:#FFFFFF; --hero-b:#EAF0FC;
+    --shadow:0 1px 2px rgba(10,20,48,.05), 0 20px 40px -26px rgba(20,40,100,.35);
+  }
+  :root[data-palette="clasico"]{ --glow:#12303a88; --hero-a:#151E29; --hero-b:#10161F; }
+  :root[data-palette="clasico"][data-theme="light"]{ --glow:#CFE6E8aa; --hero-a:#FFFFFF; --hero-b:#F1F5F7; }
+  :root[data-theme="light"] .bk-banner button, :root[data-theme="light"] .port-chip.on{ color:#fff; }
+
+  body{ background:radial-gradient(120% 55% at 50% -8%, var(--glow), transparent 62%), var(--bg); background-attachment:fixed; }
+  .hero.hero-split{ background:linear-gradient(165deg, var(--hero-a) 0%, var(--hero-b) 100%); }
+
+  /* Gráfico diario del inicio */
+  .hero-days{ display:grid; grid-template-columns:repeat(7,1fr); gap:8px; align-items:end; margin:14px 0 4px; padding-top:12px; border-top:1px solid var(--line); }
+  .hd-col{ display:flex; flex-direction:column; align-items:center; gap:5px; }
+  .hd-bar{ width:100%; height:54px; display:flex; align-items:flex-end; }
+  .hd-bar i{ display:block; width:100%; min-height:3px; border-radius:7px 7px 3px 3px; background:var(--accent2); opacity:.55; transition:height .6s cubic-bezier(.2,.8,.2,1); }
+  .hd-col.has i{ opacity:.9; }
+  .hd-col.feriado i{ background:var(--feriado); }
+  .hd-col.today i{ opacity:1; background:var(--accent); box-shadow:0 0 18px -4px var(--accent); }
+  .hd-col span{ font-size:.7rem; font-weight:700; color:var(--muted); }
+  .hd-col.today span{ color:var(--accent); }
+  .hd-col.empty i{ background:var(--line); opacity:1; }
+  .day-chip.is-today .dc-label{ color:var(--accent); }
+  .day-chip.is-today::after{ content:''; position:absolute; top:7px; right:9px; width:6px; height:6px; border-radius:50%; background:var(--accent); }
+  .day-chip{ position:relative; }
+  .day-chip.selected.is-today::after{ background:var(--accent); }
+
+  /* Estadísticas */
+  .st-kpis{ display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:16px; }
+  .st-kpi{ border:1px solid var(--line); background:var(--surface-2); border-radius:18px; padding:12px 14px; }
+  .st-kpi span{ display:block; font-size:.74rem; color:var(--muted); font-weight:600; }
+  .st-kpi b{ display:block; font-family:var(--serif) !important; font-weight:500; font-size:1.45rem; margin-top:3px; letter-spacing:-.01em; }
+  .st-kpi small{ font-size:.72rem; color:var(--muted); }
+  .st-kpi.main{ grid-column:1 / -1; background:linear-gradient(165deg,var(--hero-a),var(--hero-b)); }
+  .st-kpi.main b{ font-size:2.1rem; }
+  .st-chart{ border:1px solid var(--line); background:var(--surface-2); border-radius:18px; padding:14px 14px 10px; margin-bottom:14px; }
+  .st-chart h4{ margin:0 0 2px; font-family:var(--serif) !important; font-weight:500; font-size:1.05rem; }
+  .st-chart p{ margin:0 0 12px; font-size:.74rem; color:var(--muted); }
+  .st-bars{ display:flex; align-items:flex-end; justify-content:center; gap:10px; height:120px; }
+  .st-col{ flex:1; max-width:64px; min-width:0; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; height:100%; gap:5px; }
+  .st-col em{ font-style:normal; font-size:.66rem; font-weight:700; color:var(--muted); font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .st-col .st-fill{ width:100%; border-radius:8px 8px 3px 3px; background:var(--accent2); opacity:.55; min-height:3px; transition:height .6s cubic-bezier(.2,.8,.2,1); }
+  .st-col.cur .st-fill{ background:var(--accent); opacity:1; }
+  .st-col.cur em{ color:var(--accent); }
+  .st-lbl{ display:flex; justify-content:center; gap:10px; margin-top:6px; }
+  .st-lbl span{ flex:1; max-width:64px; text-align:center; font-size:.7rem; color:var(--muted); font-weight:600; }
+  .st-empty{ padding:18px 6px; text-align:center; color:var(--muted); font-size:.85rem; }
+
+  /* Ingreso */
+  .auth-screen{ background:radial-gradient(110% 60% at 50% -5%, var(--glow), transparent 65%), var(--bg); }
+  .auth-box{ max-width:400px; background:var(--surface); border:1px solid var(--line); border-radius:30px; padding:30px 24px 26px; box-shadow:var(--shadow); }
+  .auth-logo{ width:64px; height:64px; border-radius:20px; display:flex; align-items:center; justify-content:center; margin:0 auto 14px; color:var(--accent); background:linear-gradient(165deg,var(--hero-a),var(--hero-b)); border:1px solid var(--line); }
+  .auth-title{ text-align:center; font-family:var(--serif) !important; font-weight:500; font-size:1.75rem !important; letter-spacing:-.01em; margin:0 0 4px; }
+  .auth-sub{ text-align:center; font-size:.78rem; color:var(--muted); font-weight:600; letter-spacing:.02em; }
+  .auth-hint{ text-align:center; margin:16px 0 14px; }
+  #authTabs{ background:var(--surface-2); border:1px solid var(--line); border-radius:999px; padding:4px; gap:4px !important; }
+  .auth-tab{ border:none; background:none; border-radius:999px; padding:10px; font-weight:700; }
+  .auth-tab.active{ background:var(--surface); color:var(--text); box-shadow:0 1px 3px rgba(0,0,0,.25); border:none; }
+  .auth-submit{ border-radius:14px; padding:14px; background:var(--accent2); color:#06142e; font-weight:800; font-size:.95rem; }
+  :root[data-theme="light"] .auth-submit{ color:#fff; }
+  .auth-box .field input, .auth-box .field select{ border-radius:14px; }
+
+  /* Perfil */
+  .pf-card{ display:flex; align-items:center; gap:14px; padding:16px; border-radius:22px; border:1px solid var(--line); background:linear-gradient(165deg,var(--hero-a),var(--hero-b)); margin-bottom:12px; }
+  .pf-av{ width:56px; height:56px; border-radius:50%; flex-shrink:0; display:flex; align-items:center; justify-content:center; background:var(--accent); color:var(--bg); font-weight:800; letter-spacing:.04em; }
+  .pf-meta{ min-width:0; flex:1; }
+  .pf-meta b{ display:block; font-family:var(--serif) !important; font-weight:500; font-size:1.15rem; line-height:1.2; }
+  .pf-meta small{ display:block; color:var(--muted); font-size:.78rem; margin-top:3px; }
+  .pf-badge{ display:inline-block; margin-top:7px; padding:3px 10px; border-radius:999px; font-size:.7rem; font-weight:700; background:var(--accent2-dim); color:var(--accent2); }
+  .pal-grid{ display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:12px 0; }
+  .pal-opt{ text-align:left; padding:12px; border-radius:18px; border:1.5px solid var(--line); background:var(--surface-2); color:var(--text); cursor:pointer; display:flex; flex-direction:column; gap:3px; font:inherit; }
+  .pal-opt.on{ border-color:var(--accent2); box-shadow:0 0 0 3px var(--accent2-dim); }
+  .pal-opt b{ font-size:.88rem; } .pal-opt small{ color:var(--muted); font-size:.72rem; }
+  .pal-sw{ display:block; height:28px; border-radius:10px; margin-bottom:6px; }
+  .sw-marino{ background:linear-gradient(110deg,#0C1426 0 45%,#7AA8FF 45% 70%,#E3BD72 70%); }
+  .sw-clasico{ background:linear-gradient(110deg,#121820 0 45%,#63C7CF 45% 70%,#E2B867 70%); }
+  .seg{ display:flex; background:var(--surface-2); border:1px solid var(--line); border-radius:999px; padding:4px; gap:4px; }
+  .seg button{ flex:1; border:none; background:none; color:var(--muted); font:inherit; font-weight:700; padding:9px; border-radius:999px; cursor:pointer; }
+  .seg button.on{ background:var(--surface); color:var(--text); box-shadow:0 1px 3px rgba(0,0,0,.25); }
+
+  /* Montos que cambian y entrada suave */
+  @keyframes v6rise{ from{ opacity:0; transform:translateY(8px); } to{ opacity:1; transform:none; } }
+  .hero.hero-split{ animation:v6rise .5s ease both; }
+  @media (prefers-reduced-motion: reduce){ .hero.hero-split{ animation:none; } .hd-bar i, .st-fill{ transition:none; } }
 </style>
 </head>
 <body>
@@ -999,11 +1106,12 @@
 
 <div id="authScreen" class="auth-screen">
   <div class="auth-box">
-    <div class="brand-strip" style="margin-bottom:16px;">
-      <span>STPP-GSM · Terminal Portuario Paracas</span>
+    <div class="auth-logo" aria-hidden="true">
+      <svg viewBox="0 0 48 48" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="24" cy="10" r="4"/><path d="M24 14v26M16 22h16M8 30c0 6 7 10 16 10s16-4 16-10"/></svg>
     </div>
-    <h1 style="font-size:1.3rem; margin-bottom:4px;">Control de Turnos</h1>
-    <div class="subtitle" style="margin-bottom:18px;">Inicia sesión con tu DNI</div>
+    <h1 class="auth-title">Control de Turnos</h1>
+    <div class="auth-sub">Estiba · Terminal Portuario Paracas</div>
+    <div class="subtitle auth-hint">Entra con tu DNI</div>
 
     <div id="authTabs" style="display:flex; gap:8px; margin-bottom:16px;">
       <button id="tabLogin" class="auth-tab active">Iniciar sesión</button>
@@ -1077,6 +1185,7 @@
         <div class="hs-b"><span>Bruto</span><b class="money" id="totalBruto">S/0.00</b></div>
         <div class="hs-d"><span>Descuentos</span><b class="money" id="headerDescuentos">-S/0.00</b></div>
       </div>
+      <div class="hero-days" id="heroDays" aria-label="Ingreso por día de la semana"></div>
       <div class="hero-jornadas" id="jornadasQuickView">0 jornadas</div>
     </div>
     <div class="hero-col hero-month">
@@ -1192,6 +1301,7 @@
     <div class="modal-panel">
       <div class="modal-head"><span>Jornadas del mes</span><button class="modal-close" data-close="monthModal">✕</button></div>
       <div class="modal-body">
+        <div id="monthStats"></div>
         <div class="mini-tracker-row" style="margin-bottom:8px;">
           <span class="mini-tracker-label" id="monthTrackerLabel">Set: 0/26</span>
           <div class="mini-tracker-bar"><div class="mini-tracker-fill" id="monthTrackerBarFill" style="width:0%;"></div></div>
@@ -1292,6 +1402,19 @@
       <div class="modal-head"><span>Mi perfil</span><button class="modal-close" data-close="settingsModal" aria-label="Cerrar">✕</button></div>
       <div class="modal-body">
         <div class="settings-grid pf">
+          <div class="pf-card" id="pfCard"></div>
+          <section class="pf-sec">
+            <h3>Apariencia</h3>
+            <div class="pf-hint">Elige los colores de la app y si la quieres clara u oscura.</div>
+            <div class="pal-grid" id="palGrid">
+              <button type="button" class="pal-opt" data-palette="marino"><i class="pal-sw sw-marino"></i><b>Marino y oro</b><small>Azul profundo y dorado</small></button>
+              <button type="button" class="pal-opt" data-palette="clasico"><i class="pal-sw sw-clasico"></i><b>Clásico</b><small>Verde azulado y latón</small></button>
+            </div>
+            <div class="seg" id="themeSeg">
+              <button type="button" data-themeset="dark">Oscuro</button>
+              <button type="button" data-themeset="light">Claro</button>
+            </div>
+          </section>
           <section class="pf-sec">
             <h3>Mi pensión</h3>
             <div class="pf-hint">Elige a qué sistema aportas. El descuento se calcula solo.</div>
@@ -2754,6 +2877,19 @@ async function handleBoletaFile(file){
 }
 
 const OP_KEYS = ['cuadernas','bodega','descargaCongelado','frutaReefer','jornadaSimple'];
+// Portalonero por turno: {amanecida,dia,tarde}. Si quedó guardado como true
+// (versión anterior), se entiende que fueron todos los turnos del día.
+function portTurnos(dd){
+  const v = dd && dd.portalonero;
+  if(v === true) return {amanecida:true, dia:true, tarde:true};
+  return (v && typeof v === 'object') ? v : {};
+}
+// Capataz, winchero y tarjador no cobran operativas especiales (bonos por
+// cuadernas, bodega, etc.); solo el destajo de embarque de pescado congelado y
+// el embarque de fruta, donde toda la cuadrilla gana lo mismo.
+function cobraOperativas(){ return !['capataz','winchero','tarjador'].includes(CFG.especialidad); }
+// Capataz por turno (para quien normalmente no es capataz): {amanecida,dia,tarde}
+function capTurnos(dd){ const v = dd && dd.capatazT; return (v && typeof v === 'object') ? v : {}; }
 function opCount(v){ return v===true ? 1 : Math.max(0, Math.min(3, Number(v)||0)); }
 
 function computeDay(dateISO, dayData, aplicaRM, domingoRecargo, weekRolesForDay){
@@ -2782,8 +2918,18 @@ function computeDay(dateISO, dayData, aplicaRM, domingoRecargo, weekRolesForDay)
   const PV = paramsParaFecha(dateISO);
   // Portalonero: un capataz (u otra especialidad) que ese día trabaja de
   // portalonero cobra el jornal de estibador.
-  const BAS = dayData.portalonero ? basicoParaFecha(dateISO,'estibador') : basicoParaFecha(dateISO);
+  const BASEST = basicoParaFecha(dateISO,'estibador');
+  const portT = portTurnos(dayData);
+  const turnosMarcados = TURNOS.filter(t=>roles[t.key]);
+  const BASCAP = basicoParaFecha(dateISO,'capataz');
+  const capT = capTurnos(dayData);
+  const basTurno = k => portT[k] ? BASEST : (capT[k] ? BASCAP : basicoParaFecha(dateISO));
+  const basesDia = turnosMarcados.map(t=>basTurno(t.key));
+  // Las operativas y la capacitación se calculan sobre el básico propio, salvo
+  // que todos los turnos del día se hayan trabajado con otro cargo.
+  const BAS = (basesDia.length>0 && basesDia.every(v=>v===basesDia[0])) ? basesDia[0] : basicoParaFecha(dateISO);
   const jornalEf = BAS + aDia;
+  let dominicalTurnos = 0;
 
   TURNOS.forEach(t=>{
     const role = roles[t.key];
@@ -2792,27 +2938,31 @@ function computeDay(dateISO, dayData, aplicaRM, domingoRecargo, weekRolesForDay)
     // confirmado con la boleta real (revertido: no depende de llegar a
     // la 7ma jornada).
     refriMov += PV.refri + PV.movil;
+    // Cada turno usa su propio jornal: portalonero = estibador, capataz = capataz.
+    const bT = basTurno(t.key);
+    const jEf = bT + aDia;
     if(role==='normal'){
       // Asignación familiar: 1/26 por cada jornada efectivamente laborada
       // (solo para quienes tienen hijos y activaron la casilla).
       asignacionFamiliar += aDia;
       if(isFeriado && incluirRecargo){
-        feriadoGross += jornalEf*2;
+        feriadoGross += jEf*2;
         jornadasFeriado++;
       } else if(aplicarRecargoDomingo){
-        domingoGross += jornalEf*2;
+        domingoGross += jEf*2;
         jornadasDomingo++;
       } else {
-        jornadaBasica += BAS;
+        jornadaBasica += bT;
         jornadasNormales++;
       }
+      dominicalTurnos += 0.1667*jEf;
     } else {
-      const valorHora = jornalEf/8;
+      const valorHora = jEf/8;
       let he = (2*valorHora*1.25) + (6*valorHora*1.35);
       // Feriado, o domingo con descanso trabajado (lunes a sábado completos): el
       // turno en HE (2do de una pegada, o el que sigue a la Tarde del día anterior) paga lo mayor entre la hora extra y el doble jornal,
       // para no cobrar menos que con turnos separados.
-      if(aplicarRecargoDomingo || (isFeriado && incluirRecargo)) he = Math.max(he, jornalEf*2);
+      if(aplicarRecargoDomingo || (isFeriado && incluirRecargo)) he = Math.max(he, jEf*2);
       heGross += he;
       jornadasHE++;
     }
@@ -2822,16 +2972,18 @@ function computeDay(dateISO, dayData, aplicaRM, domingoRecargo, weekRolesForDay)
   // limpieza de bodega en el turno de 00 y otra vez en el de 16), así que se
   // guarda como CANTIDAD (0-3) y no como casilla sí/no. Los datos viejos
   // guardados como true/false se leen como 1/0.
+  adicionales += BAS*PV.frutaReefer*opCount(dayData.frutaReefer);
+  if(cobraOperativas()){
   adicionales += BAS*PV.cuadernas*opCount(dayData.cuadernas);
   adicionales += BAS*PV.bodega*opCount(dayData.bodega);
   adicionales += BAS*PV.descargaCongelado*opCount(dayData.descargaCongelado);
-  adicionales += BAS*PV.frutaReefer*opCount(dayData.frutaReefer);
   adicionales += BAS*PV.jornadaSimple*opCount(dayData.jornadaSimple);
+  }
 
   // Tarifa por tonelada (destajo): "se aplicará el pago, o por jornada o por
   // tonelada, el que sea mayor" (Cláusula Tercera del convenio).
   let tonelajePay = 0;
-  if(dayData.operativa === 'harina') tonelajePay = (dayData.toneladas||0) * PV.harina;
+  if(dayData.operativa === 'harina' && cobraOperativas()) tonelajePay = (dayData.toneladas||0) * PV.harina;
   else if(dayData.operativa === 'congelado') tonelajePay = (dayData.toneladas||0) * PV.congelado;
 
   if(tonelajePay > 0){
@@ -2871,8 +3023,7 @@ function computeDay(dateISO, dayData, aplicaRM, domingoRecargo, weekRolesForDay)
   // Dominical corregida según boleta real: 16.67% × básico × cantidad de
   // días trabajados (el feriado/domingo cuenta como 1 día a básico simple
   // para este cálculo, no por su monto doblado).
-  const diasEquivalentesDia = jornadasNormales+jornadasFeriado+jornadasDomingo+jornadasCapacitacion;
-  const dominicalDia = 0.1667*jornalEf*diasEquivalentesDia;
+  const dominicalDia = dominicalTurnos + 0.1667*jornalEf*jornadasCapacitacion;
   const gratificacionDia = 0.1667*baseColaterales;
   const bonifExtraDia = 0.09*gratificacionDia;
   const ctsDia = 0.0833*baseColaterales;
@@ -2899,7 +3050,8 @@ function buildDayChipHTML(k, i, d, aplicaRM){
   const selectedClass = i===selectedDayIndex ? 'selected' : '';
   const amountLabel = (result.diasTrabajados || result.subsidio>0) ? fmtMoney(result.subtotalDia).replace('S/','') : '—';
 
-  return `<button class="day-chip ${statusClass} ${selectedClass}" data-day-index="${i}">
+  const todayClass = k===isoDate(new Date()) ? 'is-today' : '';
+  return `<button class="day-chip ${statusClass} ${selectedClass} ${todayClass}" data-day-index="${i}">
     <span class="dc-dot"></span>
     <span class="dc-label">${dayLabel3}</span>
     <span class="dc-date">${dateNum}</span>
@@ -2965,7 +3117,9 @@ function buildDayDetailHTML(k, i, d, aplicaRM){
             <input type="checkbox" data-date="${k}" data-extra="descansoMedico" ${dayData.descansoMedico?'checked':''}>
             <span>🩺 Descanso médico</span>
           </label>
+          ${cargoPillsHTML(k, dayData)}
         </div>
+        ${cargoRowsHTML(k, dayData)}
     ${(()=>{
       const OPS = [
         ['cuadernas','Cuadernas Slag/Clinker','50%'],
@@ -2974,18 +3128,14 @@ function buildDayDetailHTML(k, i, d, aplicaRM){
         ['frutaReefer','Fruta barco reefer','50%'],
         ['jornadaSimple','Solo jornada (sin operativa)','50%']
       ];
-      const puedePortalonero = !['estibador','eventual'].includes(CFG.especialidad);
-      const activas = OPS.filter(([key])=>opCount(dayData[key])>0).length + (dayData.operativa!=='ninguna'?1:0) + (dayData.portalonero?1:0);
+      const opsVisibles = cobraOperativas() ? OPS : OPS.filter(o=>o[0]==='frutaReefer');
+      const activas = opsVisibles.filter(([key])=>opCount(dayData[key])>0).length + (dayData.operativa!=='ninguna'?1:0);
       return `
     <details class="ops-toggle" data-ops="${k}" ${opsOpen?'open':''}>
-      <summary><span>Operativas y destajo</span>${activas>0?`<em class="ops-count">${activas} activa${activas>1?'s':''}</em>`:''}</summary>
+      <summary><span>${cobraOperativas()?'Operativas y destajo':'Embarque de fruta y congelado'}</span>${activas>0?`<em class="ops-count">${activas} activa${activas>1?'s':''}</em>`:''}</summary>
       <div class="ops-body">
         <div class="ops-grid">
-          ${puedePortalonero ? `<div class="op-tile ${dayData.portalonero?'checked':''}">
-            <div class="op-name">Portalonero<em>jornal de estibador</em></div>
-            <label class="pf-switch"><input type="checkbox" data-date="${k}" data-portalonero="1" ${dayData.portalonero?'checked':''}><span></span></label>
-          </div>` : ''}
-          ${OPS.map(([key,label,pct])=>{
+          ${opsVisibles.map(([key,label,pct])=>{
             const n = opCount(dayData[key]);
             return `<div class="op-tile ${n>0?'checked':''}">
             <div class="op-name">${label}<em>+${pct}</em></div>
@@ -3001,7 +3151,7 @@ function buildDayDetailHTML(k, i, d, aplicaRM){
             <div class="destajo-row">
               <select class="destajo-select" data-date="${k}">
                 <option value="ninguna" ${dayData.operativa==='ninguna'?'selected':''}>Sin destajo</option>
-                <option value="harina" ${dayData.operativa==='harina'?'selected':''}>Harina · S/1.20/t</option>
+                ${cobraOperativas() ? `<option value="harina" ${dayData.operativa==='harina'?'selected':''}>Harina · S/1.20/t</option>` : ''}
                 <option value="congelado" ${dayData.operativa==='congelado'?'selected':''}>Congelado · S/2.60/t</option>
               </select>
               ${dayData.operativa!=='ninguna' ? `<input type="number" class="destajo-ton" data-date="${k}" placeholder="Ton." step="0.01" value="${dayData.toneladas||''}">` : ''}
@@ -3014,6 +3164,35 @@ function buildDayDetailHTML(k, i, d, aplicaRM){
     ${result.warning ? `<div class="warn">⚠ ${result.warning}</div>` : ''}
     ${noteHtml}
   </div>`;
+}
+
+
+// ── Cargo por turno (portalonero / capataz) ──
+const cargoAbierto = new Set();
+function cargosDisponibles(){
+  const c = [];
+  // Capataz y winchero: portalonero. Estibador titular: capataz.
+  // Eventual y tarjador: ninguno.
+  if(['capataz','winchero'].includes(CFG.especialidad)) c.push(['port','Portalonero','⚓','portTurnos','jornal de estibador']);
+  if(CFG.especialidad === 'estibador') c.push(['cap','Capataz','🦺','capTurnos','jornal de capataz']);
+  return c;
+}
+function cargoPillsHTML(k, dd){
+  return cargosDisponibles().map(([key,label,ico,fn])=>{
+    const on = Object.values(fn==='portTurnos'?portTurnos(dd):capTurnos(dd)).some(Boolean);
+    return `<button type="button" class="chip pill cargo-pill ${on?'checked':''}" data-date="${k}" data-cargo="${key}"><span>${ico} ${label}</span></button>`;
+  }).join('');
+}
+function cargoRowsHTML(k, dd){
+  return cargosDisponibles().map(([key,label,ico,fn,sub])=>{
+    const map = fn==='portTurnos' ? portTurnos(dd) : capTurnos(dd);
+    const on = Object.values(map).some(Boolean);
+    if(!on && !cargoAbierto.has(k+'|'+key)) return '';
+    const marcados = TURNOS.filter(t=>dd.turnos[t.key]);
+    return `<div class="cargo-row"><span class="cargo-lbl">${label} <em>${sub}</em></span><div class="port-chips">${
+      marcados.map(t=>`<button type="button" class="port-chip ${map[t.key]?'on':''}" data-date="${k}" data-turno="${t.key}" data-cargo="${key}">${t.label}</button>`).join('') || '<span class="port-none">Marca un turno primero</span>'
+    }</div></div>`;
+  }).join('');
 }
 
 function renderDayStrip(){
@@ -3060,6 +3239,40 @@ dayStripContainer.addEventListener('click', (e)=>{
 
 dayDetailContainer.addEventListener('click', async (e)=>{
   if(isCurrentWeekLocked()) return;
+  const cp = e.target.closest('.cargo-pill');
+  if(cp){
+    const d = cp.dataset.date, cargo = cp.dataset.cargo, kk = d+'|'+cargo;
+    const marcados = TURNOS.filter(t=>weekData[d].turnos[t.key]);
+    const map = cargo==='port' ? portTurnos(weekData[d]) : capTurnos(weekData[d]);
+    const activo = Object.values(map).some(Boolean);
+    if(activo){
+      // apagar todos los turnos de este cargo
+      const nuevo = {};
+      weekData[d][cargo==='port'?'portalonero':'capatazT'] = nuevo;
+      cargoAbierto.delete(kk);
+    } else if(marcados.length === 1){
+      const tk = marcados[0].key;
+      const port = {...portTurnos(weekData[d])}, cap = {...capTurnos(weekData[d])};
+      if(cargo==='port'){ port[tk]=true; cap[tk]=false; } else { cap[tk]=true; port[tk]=false; }
+      weekData[d].portalonero = port; weekData[d].capatazT = cap;
+    } else {
+      if(cargoAbierto.has(kk)) cargoAbierto.delete(kk); else cargoAbierto.add(kk);
+    }
+    await saveWeek();
+    updateSingleDay(d);
+    return;
+  }
+  const pc = e.target.closest('.port-chip');
+  if(pc){
+    const d = pc.dataset.date, tk = pc.dataset.turno, cargo = pc.dataset.cargo;
+    const port = {...portTurnos(weekData[d])}, cap = {...capTurnos(weekData[d])};
+    if(cargo==='port'){ port[tk] = !port[tk]; if(port[tk]) cap[tk] = false; }
+    else { cap[tk] = !cap[tk]; if(cap[tk]) port[tk] = false; }
+    weekData[d].portalonero = port; weekData[d].capatazT = cap;
+    await saveWeek();
+    updateSingleDay(d);
+    return;
+  }
   const opBtn = e.target.closest('.op-btn');
   if(opBtn){
     const date = opBtn.dataset.date, key = opBtn.dataset.extra, dir = parseInt(opBtn.dataset.dir,10);
@@ -3096,13 +3309,6 @@ dayDetailContainer.addEventListener('click', async (e)=>{
 
 dayDetailContainer.addEventListener('change', async (e)=>{
   if(isCurrentWeekLocked()) return;
-  const port = e.target.closest('input[data-portalonero]');
-  if(port){
-    weekData[port.dataset.date].portalonero = port.checked;
-    await saveWeek();
-    updateSingleDay(port.dataset.date);
-    return;
-  }
   const chk = e.target.closest('.extras input[type=checkbox]');
   if(chk){
     const date = chk.dataset.date, extra = chk.dataset.extra;
@@ -3215,7 +3421,8 @@ function renderSummary(){
   const totalDescuentos = afp + prestamo + otros;
 
   document.getElementById('headerDescuentos').textContent = '-' + fmtMoney(totalDescuentos);
-  document.getElementById('headerNeto').textContent = fmtMoney(neto);
+  animarMonto(document.getElementById('headerNeto'), neto);
+  try{ renderHeroDays(); }catch(e){}
   { const tot = Math.max(totalBruto, 0.01), pn = Math.max(0, Math.min(100, neto/tot*100));
     document.getElementById('heroBarNeto').style.width = pn + '%';
     document.getElementById('heroBarDesc').style.width = (totalBruto>0 ? 100-pn : 0) + '%'; }
@@ -3791,6 +3998,111 @@ async function cloudPull(){
 }
 document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState==='hidden') cloudFlush(); });
 window.addEventListener('pagehide', ()=>{ cloudFlush(); });
+
+
+// ── v6: montos animados, gráfico diario, estadísticas, paleta y perfil ──
+function animarMonto(el, valor){
+  if(!el) return;
+  const prev = parseFloat(el.dataset.v);
+  el.dataset.v = valor;
+  if(isNaN(prev) || prev === valor || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)){ el.textContent = fmtMoney(valor); return; }
+  const t0 = performance.now(), dur = 450;
+  cancelAnimationFrame(el._raf);
+  const paso = (t)=>{
+    const p = Math.min(1, (t - t0)/dur), e = 1 - Math.pow(1-p, 3);
+    el.textContent = fmtMoney(prev + (valor - prev)*e);
+    if(p < 1) el._raf = requestAnimationFrame(paso); else el.textContent = fmtMoney(valor);
+  };
+  el._raf = requestAnimationFrame(paso);
+}
+function renderHeroDays(){
+  const box = document.getElementById('heroDays'); if(!box) return;
+  const dates = weekDates(currentMonday);
+  const amts = computeWeekDayAmounts(currentMonday, weekData);
+  const vals = dates.map(d=>amts[isoDate(d)]||0);
+  const max = Math.max(...vals, 1);
+  const hoy = isoDate(new Date()), L = ['L','M','M','J','V','S','D'];
+  box.innerHTML = dates.map((d,i)=>{
+    const k = isoDate(d), v = vals[i];
+    const cls = (v>0?'has':'empty') + (k===hoy?' today':'') + (getFeriado(k)?' feriado':'');
+    return `<div class="hd-col ${cls}" title="${fmtMoney(v)}"><div class="hd-bar"><i style="height:${v>0?Math.max(8,Math.round(v/max*100)):6}%"></i></div><span>${L[i]}</span></div>`;
+  }).join('');
+}
+function barrasHTML(items, fmt){
+  const max = Math.max(...items.map(x=>x.v), 1);
+  return `<div class="st-bars">${items.map(x=>`<div class="st-col ${x.cur?'cur':''}"><em>${x.v>0?fmt(x.v):''}</em><div class="st-fill" style="height:${x.v>0?Math.max(6,Math.round(x.v/max*88)):3}%"></div></div>`).join('')}</div>
+  <div class="st-lbl">${items.map(x=>`<span>${x.l}</span>`).join('')}</div>`;
+}
+function renderMonthStats(){
+  const box = document.getElementById('monthStats'); if(!box) return;
+  const y = currentMonday.getFullYear(), m = currentMonday.getMonth();
+  const corto = v=>Math.round(v).toLocaleString('en-US');
+  const mes = countMonthEarnings(y, m);
+  if(!(mes.total>0)){
+    box.innerHTML = `<div class="st-empty">Cuando marques jornadas este mes, aquí verás tus estadísticas.</div>`; return;
+  }
+  // neto por semana
+  const semanas = Object.keys(mes.porSemana).sort().map(wk=>{
+    const mon = new Date(wk.replace(userStorageKey('semana-'),'')+'T00:00:00');
+    let neto = 0, jor = 0, he = 0;
+    try{ const r = computeWeekSummary(mon, lsGet(wk)||{}); neto = r.neto; jor = r.totalJornadas; }catch(e){}
+    return {v:Math.max(0,neto), l:mon.getDate()+' '+mon.toLocaleDateString('es-PE',{month:'short'}).replace('.',''), jor};
+  });
+  const jorMes = semanas.reduce((a,x)=>a+x.jor,0);
+  const prom = jorMes>0 ? mes.total/jorMes : 0;
+  const mejor = semanas.reduce((a,x)=>x.v>a.v?x:a, {v:0,l:'—'});
+  // últimos 6 meses
+  const seis = [];
+  for(let i=5;i>=0;i--){
+    const d = new Date(y, m-i, 1);
+    let v = 0; try{ v = countMonthEarnings(d.getFullYear(), d.getMonth()).netoTotal||0; }catch(e){}
+    seis.push({v, l:d.toLocaleDateString('es-PE',{month:'short'}).replace('.','').replace(/^./,c=>c.toUpperCase()), cur:i===0});
+  }
+  const prevV = seis[4].v, curV = seis[5].v;
+  const dif = prevV>0 ? Math.round((curV-prevV)/prevV*100) : null;
+  box.innerHTML = `
+    <div class="st-kpis">
+      <div class="st-kpi main"><span>Neto del mes</span><b class="money">${fmtMoney(mes.netoTotal)}</b><small>${dif===null?'Primer mes con datos':(dif>=0?'▲ ':'▼ ')+Math.abs(dif)+'% frente al mes anterior'}</small></div>
+      <div class="st-kpi"><span>Bruto</span><b class="money">${fmtMoney(mes.total)}</b></div>
+      <div class="st-kpi"><span>Promedio por jornada</span><b class="money">${fmtMoney(prom)}</b></div>
+      <div class="st-kpi"><span>Jornadas</span><b>${jorMes}</b></div>
+      <div class="st-kpi"><span>Mejor semana</span><b class="money">${fmtMoney(mejor.v)}</b><small>Semana del ${mejor.l}</small></div>
+    </div>
+    <div class="st-chart"><h4>Neto por semana</h4><p>Lo que cobras cada semana este mes</p>${barrasHTML(semanas.map((x,i)=>({...x,cur:x.v===mejor.v&&mejor.v>0})), corto)}</div>
+    <div class="st-chart"><h4>Últimos 6 meses</h4><p>Neto de cada mes</p>${barrasHTML(seis, corto)}</div>`;
+}
+(function initV6(){
+  const root = document.documentElement;
+  function setPalette(p){
+    root.setAttribute('data-palette', p);
+    try{ localStorage.setItem('turnos-palette', p); }catch(e){}
+    document.querySelectorAll('.pal-opt').forEach(b=>b.classList.toggle('on', b.dataset.palette===p));
+  }
+  function marcaTema(){
+    const t = root.getAttribute('data-theme')==='light' ? 'light' : 'dark';
+    document.querySelectorAll('#themeSeg button').forEach(b=>b.classList.toggle('on', b.dataset.themeset===t));
+  }
+  document.querySelectorAll('.pal-opt').forEach(b=>b.addEventListener('click', ()=>setPalette(b.dataset.palette)));
+  document.querySelectorAll('#themeSeg button').forEach(b=>b.addEventListener('click', ()=>{
+    const t = b.dataset.themeset;
+    root.setAttribute('data-theme', t);
+    try{ localStorage.setItem('turnos-theme', t); }catch(e){}
+    const m = document.querySelector('meta[name="theme-color"]'); if(m) m.setAttribute('content', t==='light' ? '#F4F6F8' : '#0B1220');
+    marcaTema();
+  }));
+  window.v6RefreshPerfil = function(){
+    setPalette(root.getAttribute('data-palette')||'marino'); marcaTema();
+    const c = document.getElementById('pfCard'); if(!c || !currentUserProfile) return;
+    const nom = currentUserProfile.nombre||'';
+    const ini = nom.split(/\s+/).filter(Boolean).slice(0,2).map(w=>w[0]).join('').toUpperCase();
+    c.innerHTML = `<div class="pf-av">${ini||'?'}</div><div class="pf-meta"><b>${nom}</b><small>DNI ${currentUserProfile.dni}</small><span class="pf-badge">${SPECIALTY_LABELS[CFG.especialidad]||CFG.especialidad}${currentUserProfile.esAdmin?' · Administrador':''}</span></div>`;
+  };
+  document.querySelector('[data-nav=perfil]').addEventListener('click', ()=>window.v6RefreshPerfil());
+  const abrirMes = ()=>{ try{ renderMonthStats(); }catch(e){ console.error(e); } };
+  document.querySelector('[data-nav=month]').addEventListener('click', abrirMes);
+  document.getElementById('monthBadgeBtn').addEventListener('click', abrirMes);
+  setPalette(root.getAttribute('data-palette')||'marino');
+})();
 
 // ── Respaldo: recordatorio semanal ──
 function hacerRespaldo(){
