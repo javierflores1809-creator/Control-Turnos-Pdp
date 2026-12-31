@@ -1447,10 +1447,10 @@
             <div class="field">
               <select id="cfgSistemaPension">
                 <option value="onp">ONP (13%)</option>
-                <option value="habitat">AFP Habitat (11.37%)</option>
-                <option value="integra">AFP Integra (11.37%)</option>
-                <option value="prima">AFP Prima (11.37%)</option>
-                <option value="profuturo">AFP Profuturo (11.37%)</option>
+                <option value="habitat">AFP Habitat (11.37%; 11.12% desde 2027)</option>
+                <option value="integra">AFP Integra (11.37%; 11.12% desde 2027)</option>
+                <option value="prima">AFP Prima (11.37%; 11.12% desde 2027)</option>
+                <option value="profuturo">AFP Profuturo (11.37%; 11.12% desde 2027)</option>
                 <option value="manual">Otro porcentaje</option>
               </select>
             </div>
@@ -1525,9 +1525,9 @@
               <input type="number" id="cfgRenta" step="0.01" inputmode="decimal">
             </div>
             <div class="field">
-              <label for="cfgUitAnio">UIT del año 2027 (S/) — opcional</label>
-              <input type="number" id="cfgUitAnio" step="1" inputmode="decimal" placeholder="5500">
-              <div class="pf-hint">El gobierno publica la UIT de cada año a fines de diciembre. Mientras no la escribas, se usa S/5,500 (la de 2026).</div>
+              <label for="cfgUitAnio">UIT de otros años (S/) — opcional</label>
+              <input type="number" id="cfgUitAnio" step="1" inputmode="decimal" placeholder="5700">
+              <div class="pf-hint">La UIT 2027 ya está fijada en S/5,700 (D.S. 325-2026-EF) y se usa sola. Este campo solo sirve para años posteriores o si la norma cambia.</div>
             </div>
             <div class="field">
               <label for="cfgIngresosAcumulados">Ingresos del año antes de usar esta página (S/) — opcional</label>
@@ -1678,7 +1678,7 @@
   <div id="dayDetailContainer"></div>
 
   <div class="report-footer">
-    Cálculo referencial elaborado según el Convenio Colectivo STPP-GSM / Terminal Portuario Paracas (PDP) 2026–2027, la Ley N° 27866 y su Reglamento, y las tasas vigentes de AFP/ONP y UIT 2026 (SBS / MEF). Verifica cualquier diferencia con tu boleta de pago o con RR.HH.
+    Cálculo referencial elaborado según el Convenio Colectivo STPP-GSM / Terminal Portuario Paracas (PDP) 2026–2027, la Ley N° 27866 y su Reglamento, y las tasas vigentes de AFP/ONP y UIT 2026–2027 (SBS / MEF). Verifica cualquier diferencia con tu boleta de pago o con RR.HH.
   </div>
 </main>
 
@@ -1822,6 +1822,15 @@ const TASAS_PENSION = {
   // si tu AFP sí te la cobra aparte, usa "Otro / personalizado" en Ajustes.
   // 'manual' usa CFG.afpPct directamente
 };
+// Prima del seguro previsional (SISCO): 1.37% hasta 2026; 1.12% del 01/01/2027
+// al 31/12/2028 (SISCO IX, SBS 11/11/2026). El aporte al fondo sigue en 10%.
+// La ONP se mantiene en 13%.
+function pensionPct(iso){
+  const sp = CFG.sistemaPension;
+  if(sp === 'onp') return 13.00;
+  if(sp === 'manual') return CFG.afpPct;
+  return (iso >= '2027-01-01') ? 11.12 : 11.37;
+}
 
 const RMV_2026 = 1130; // Remuneración Mínima Vital vigente (D.S. 006-2024-TR)
 const ASIG_FAMILIAR_MENSUAL = RMV_2026 * 0.10; // Ley 25129: 10% de la RMV
@@ -1965,7 +1974,8 @@ const RENTA_V2_DESDE = '2027-01-04';           // lunes de la semana ISO 1 de 20
 const RENTA_V2_ORDINARIO = {vacaciones:false, gratificacion:true, cts:true};
 function uitParaAnio(y){
   if(y === 2026) return 5500;
-  return CFG.uitAnio > 0 ? CFG.uitAnio : 5500;  // 2027: provisional hasta que se publique
+  if(y === 2027) return 5700;                    // D.S. 325-2026-EF (30/12/2026)
+  return CFG.uitAnio > 0 ? CFG.uitAnio : 5700;   // años siguientes: se puede corregir en Mi perfil
 }
 function impuestoAnualRenta(rap, uit){
   const base = Math.max(0, rap - 7*uit);
@@ -2861,7 +2871,7 @@ function computeWeekSummary(monday, weekDataObj){
   // subsidio por descanso médico (boletas 45 y 46) — excluye gratificación,
   // bonif. extra, CTS y refrigerio/movilidad.
   const baseAFP = JB+FER+DOMG+HE+CAP+ASIGF+dominical+vacaciones+ADI+SUBS;
-  const afp = baseAFP*(CFG.afpPct/100);
+  const afp = baseAFP*(pensionPct(isoDate(monday))/100);
   let prestamo = 0;
   const diasPrestamo = totalJornadas + diasSubs;
   prestamo = loanDeductionForWeek(isoDate(monday), diasPrestamo, weekDataObj);
@@ -3532,8 +3542,10 @@ function renderSummary(){
   // + vacaciones + adicionales (bonos/barridos/operativas especiales) —
   // excluye gratificación, bonif. extra, CTS y refrigerio/movilidad.
   const baseAFP = JB+FER+DOMG+HE+CAP+ASIGF+dominical+vacaciones+ADI+SUBS;
-  const afp = baseAFP * (CFG.afpPct/100);
-  const afpLabels = {onp:'ONP (13%)', habitat:'AFP Habitat (11.37%)', integra:'AFP Integra (11.37%)', prima:'AFP Prima (11.37%)', profuturo:'AFP Profuturo (11.37%)', manual:'Pensión (personalizado)'};
+  const pctPension = pensionPct(isoDate(currentMonday));
+  const afp = baseAFP * (pctPension/100);
+  const pTxt = String(pctPension).replace(/\.?0+$/,'');
+  const afpLabels = {onp:'ONP (13%)', habitat:'AFP Habitat ('+pTxt+'%)', integra:'AFP Integra ('+pTxt+'%)', prima:'AFP Prima ('+pTxt+'%)', profuturo:'AFP Profuturo ('+pTxt+'%)', manual:'Pensión (personalizado)'};
   document.getElementById('rAFPLabel').textContent = afpLabels[CFG.sistemaPension] || 'AFP/ONP';
   let prestamo = 0;
   const diasPrestamo = totalJornadas + diasSubs;
